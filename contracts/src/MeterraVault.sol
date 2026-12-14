@@ -7,6 +7,7 @@ import {IERC1271} from "@openzeppelin/contracts/interfaces/IERC1271.sol";
 import {ReentrancyGuard} from "@openzeppelin/contracts/utils/ReentrancyGuard.sol";
 import {MessageHashUtils} from "@openzeppelin/contracts/utils/cryptography/MessageHashUtils.sol";
 import {Address} from "@openzeppelin/contracts/utils/Address.sol";
+import {EnumerableSet} from "@openzeppelin/contracts/utils/structs/EnumerableSet.sol";
 import {IMeterraFactory} from "./interfaces/IMeterraFactory.sol";
 
 /// @title MeterraVault
@@ -24,6 +25,8 @@ import {IMeterraFactory} from "./interfaces/IMeterraFactory.sol";
 ///      job delivered, which is itself capped at what the job paid.
 contract MeterraVault is IERC1271, ReentrancyGuard {
     using SafeERC20 for IERC20;
+    using EnumerableSet for EnumerableSet.AddressSet;
+    using EnumerableSet for EnumerableSet.Bytes32Set;
 
     // ------------------------------------------------------------------------------------------------
     // Types
@@ -122,6 +125,11 @@ contract MeterraVault is IERC1271, ReentrancyGuard {
     mapping(address agent => Agent) private _agents;
     mapping(uint256 jobId => Job) private _jobs;
     mapping(bytes32 hash => bool) public approvedHashes;
+
+    EnumerableSet.Bytes32Set private _marketplaceSet;
+    EnumerableSet.Bytes32Set private _gpuSet;
+    EnumerableSet.AddressSet private _destinationSet;
+    EnumerableSet.AddressSet private _agentSet;
 
     /// @notice USDG committed to open jobs and not yet paid out.
     uint256 public committed;
@@ -266,6 +274,26 @@ contract MeterraVault is IERC1271, ReentrancyGuard {
         return d.listed && d.marketplace == marketplace && block.timestamp >= d.activeAt;
     }
 
+    /// @notice Approved marketplace ids.
+    function marketplaceList() external view returns (bytes32[] memory) {
+        return _marketplaceSet.values();
+    }
+
+    /// @notice Approved GPU model ids.
+    function gpuList() external view returns (bytes32[] memory) {
+        return _gpuSet.values();
+    }
+
+    /// @notice Listed destinations, active or still waiting.
+    function destinationList() external view returns (address[] memory) {
+        return _destinationSet.values();
+    }
+
+    /// @notice Every agent the owner has configured, active or not.
+    function agentList() external view returns (address[] memory) {
+        return _agentSet.values();
+    }
+
     function agent(address agent_) external view returns (Agent memory) {
         return _agents[agent_];
     }
@@ -331,6 +359,8 @@ contract MeterraVault is IERC1271, ReentrancyGuard {
     function setMarketplaces(bytes32[] calldata marketplaces, bool approved) external onlyOwner {
         for (uint256 i; i < marketplaces.length; ++i) {
             marketplaceApproved[marketplaces[i]] = approved;
+            if (approved) _marketplaceSet.add(marketplaces[i]);
+            else _marketplaceSet.remove(marketplaces[i]);
             emit MarketplaceSet(marketplaces[i], approved);
         }
     }
@@ -338,6 +368,8 @@ contract MeterraVault is IERC1271, ReentrancyGuard {
     function setGpus(bytes32[] calldata gpus, bool approved) external onlyOwner {
         for (uint256 i; i < gpus.length; ++i) {
             gpuApproved[gpus[i]] = approved;
+            if (approved) _gpuSet.add(gpus[i]);
+            else _gpuSet.remove(gpus[i]);
             emit GpuSet(gpus[i], approved);
         }
     }
@@ -359,12 +391,14 @@ contract MeterraVault is IERC1271, ReentrancyGuard {
         uint64 activeAt = uint64(block.timestamp) + destinationDelay;
         _destinations[destination_] =
             Destination({marketplace: marketplace, activeAt: activeAt, listed: true});
+        _destinationSet.add(destination_);
         emit DestinationProposed(destination_, marketplace, activeAt);
     }
 
     /// @notice Removes a destination at once, whether it was active or still waiting.
     function removeDestination(address destination_) external onlyOwner {
         delete _destinations[destination_];
+        _destinationSet.remove(destination_);
         emit DestinationRemoved(destination_);
     }
 
@@ -375,6 +409,7 @@ contract MeterraVault is IERC1271, ReentrancyGuard {
         Agent storage a = _agents[agent_];
         a.active = active;
         a.allowance = allowance;
+        _agentSet.add(agent_);
         emit AgentSet(agent_, active, allowance);
     }
 

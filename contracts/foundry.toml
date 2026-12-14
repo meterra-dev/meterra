@@ -37,3 +37,4 @@ bracket_spacing = false
 
 [lint]
 exclude_lints = ["screaming-snake-case-immutable"]
+ignore = ["test/**/*.sol", "script/**/*.sol"]

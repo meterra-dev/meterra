@@ -200,6 +200,29 @@ contract MeterraVaultTest is BaseTest {
         assertFalse(vault.destination(stranger).listed);
     }
 
+    function test_ListsConfiguration() public {
+        bytes32[] memory markets = vault.marketplaceList();
+        assertEq(markets.length, 2);
+        assertEq(markets[0], TENSORGRID);
+        assertEq(vault.gpuList().length, 2);
+        assertEq(vault.destinationList().length, 2);
+        assertEq(vault.agentList().length, 1);
+
+        bytes32[] memory ids = new bytes32[](1);
+        ids[0] = A100;
+        vm.startPrank(owner);
+        vault.setGpus(ids, false);
+        vault.removeDestination(latensPayTo);
+        vault.setAgent(agentA, false, 0);
+        vault.setAgent(agentB, true, 1);
+        vm.stopPrank();
+        assertEq(vault.gpuList().length, 1);
+        assertEq(vault.gpuList()[0], H100);
+        assertEq(vault.destinationList().length, 1);
+        assertEq(vault.destinationList()[0], tgPayTo);
+        assertEq(vault.agentList().length, 2);
+    }
+
     function test_AcceptsEth() public {
         vm.deal(stranger, 1 ether);
         vm.prank(stranger);
