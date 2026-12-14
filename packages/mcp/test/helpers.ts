@@ -68,7 +68,7 @@ export async function startChain() {
 
   const setup = async (destinations: [Address, "tensorgrid" | "latens" | "idlex"][], gpus: string[] = ["RTX 4090", "H100", "JOB"]) => {
     const calls = [
-      encodeFunctionData({ abi: meterraVaultAbi, functionName: "setPolicy", args: [{ maxHourlyRate: 3_000_000n, maxPerJob: 20_000_000n, dailyLimit: 60_000_000n, maxConcurrentJobs: 3 }] }),
+      encodeFunctionData({ abi: meterraVaultAbi, functionName: "setPolicy", args: [{ maxGpuHourlyRate: 3_000_000n, maxPerJob: 20_000_000n, dailyLimit: 60_000_000n, maxJobsPerAgent: 3 }] }),
       encodeFunctionData({ abi: meterraVaultAbi, functionName: "setMarketplaces", args: [[marketplaceId("tensorgrid"), marketplaceId("latens"), marketplaceId("idlex")], true] }),
       encodeFunctionData({ abi: meterraVaultAbi, functionName: "setGpus", args: [gpus.map((g) => gpuId(g)), true] }),
       encodeFunctionData({ abi: meterraVaultAbi, functionName: "setDestinationDelay", args: [0n] }),

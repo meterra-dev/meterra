@@ -218,7 +218,7 @@ export class MeterraService {
 
   private offerView(o: Offer, minutes: number, state: VaultPolicyState | null) {
     const { billedMinutes, cost } = estimateCost(o, minutes);
-    const check = state ? checkPurchase(state, { marketplace: o.marketplace, gpu: o.gpu.key, hourlyRate: o.hourlyRate, amount: cost }) : null;
+    const check = state ? checkPurchase(state, { marketplace: o.marketplace, gpu: o.gpu.key, gpuCount: o.gpuCount, hourlyRate: o.hourlyRate, amount: cost }) : null;
     return {
       offer_id: o.id,
       marketplace: o.marketplace,
@@ -267,11 +267,12 @@ export class MeterraService {
       available_usdg: usdg(s.available),
       committed_usdg: usdg(s.committed),
       policy: {
-        max_hourly_usdg: usdg(s.policy.maxHourlyRate),
+        max_gpu_hourly_usdg: usdg(s.policy.maxGpuHourlyRate),
         max_per_job_usdg: usdg(s.policy.maxPerJob),
         daily_limit_usdg: usdg(s.policy.dailyLimit),
-        max_concurrent_jobs: s.policy.maxConcurrentJobs,
+        max_jobs_per_agent: s.policy.maxJobsPerAgent,
         destination_delay_hours: s.destinationDelay / 3600,
+        day_offset_hours: s.dayOffset / 3600,
       },
       today: { committed_usdg: usdg(s.spentToday), remaining_usdg: usdg(s.remainingToday) },
       open_jobs: s.openJobCount,
@@ -345,10 +346,11 @@ export class MeterraService {
       // Check the stricter of the listed and the quoted hourly price, so a quote that disagrees with
       // its own listing can never slip an offer past the owner's hourly limit.
       const hourlyRate = quote.hourlyRate > offer.hourlyRate ? quote.hourlyRate : offer.hourlyRate;
-      this.requirePolicy(record, tx, snapshot, { marketplace: slug, gpu: offer.gpu.key, hourlyRate, amount: quote.total, destination });
+      this.requirePolicy(record, tx, snapshot, { marketplace: slug, gpu: offer.gpu.key, gpuCount: offer.gpuCount, hourlyRate, amount: quote.total, destination });
       const { jobId } = await openJob(wallet, this.client, vault, {
         marketplace: slug,
         gpu: offer.gpu.key,
+        gpuCount: offer.gpuCount,
         destination,
         hourlyRate,
         maxAmount: quote.total,
@@ -856,7 +858,8 @@ function budgetView(state: VaultPolicyState) {
     can_spend_now_usdg: usdg(spendableNow(state)),
     remaining_today_usdg: usdg(state.remainingToday),
     max_per_job_usdg: usdg(state.maxPerJob),
-    max_hourly_usdg: usdg(state.maxHourlyRate),
+    max_gpu_hourly_usdg: usdg(state.maxGpuHourlyRate),
+    max_jobs_per_agent: state.maxJobsPerAgent,
     approved_marketplaces: state.approvedMarketplaces,
     approved_gpus: state.approvedGpus,
   };

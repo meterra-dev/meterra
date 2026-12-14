@@ -35,7 +35,7 @@ For whoever runs Meterra
   npx -y meterra verify-factory <address>
                                  Publish the factory's source on the explorer (deploy does this too)
   npx -y meterra settle          Settle closed jobs and take the fee (METERRA_FACTORY, METERRA_SETTLER_KEY)
-      [--dry-run] [--max 50] [--after-hours 24]
+      [--dry-run] [--max 50] [--after-hours 6]
 
 Environment
   METERRA_VAULT          Your vault address (from the Meterra dashboard)
@@ -184,7 +184,7 @@ async function settle(config: MeterraConfig, args: string[]) {
     const eth = await client.getBalance({ address: wallet.account.address });
     if (eth < 10n ** 14n) process.stderr.write(`Warning: the settler ${wallet.account.address} has only ${formatEther(eth)} ETH for gas.\n`);
   }
-  const hours = Number(arg(args, "after-hours") ?? process.env.METERRA_SETTLE_AFTER_HOURS ?? 24);
+  const hours = Number(arg(args, "after-hours") ?? process.env.METERRA_SETTLE_AFTER_HOURS ?? 6);
   const summary = await settleAll({
     client: client as never,
     wallet: wallet as never,

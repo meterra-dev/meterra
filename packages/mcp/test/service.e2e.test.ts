@@ -83,7 +83,7 @@ describe.skipIf(!chainReady)("MeterraService end to end", () => {
     const pricey = q.offers.find((o) => o.offer_id === "latens:vast-pricey")!;
     expect(cheap).toMatchObject({ estimated_total_usdg: "1", billed_minutes: 120, within_policy: true, blocked_by: [] });
     expect(pricey.within_policy).toBe(false);
-    expect(pricey.blocked_by.join(" ")).toMatch(/above the 3.00 USDG limit/);
+    expect(pricey.blocked_by.join(" ")).toMatch(/above the 3.00 USDG per GPU limit/);
     expect(q.budget).toMatchObject({ can_spend_now_usdg: "20", remaining_today_usdg: "60" });
     expect(q.sources.every((s) => s.ok)).toBe(true);
   });

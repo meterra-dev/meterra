@@ -41,7 +41,7 @@ export const gpuQuote = tool({
     min_vram_gb: z.number().int().positive().optional(),
     gpu_count: z.number().int().positive().optional(),
     marketplaces: z.array(marketplace).optional().describe("Limit to these marketplaces"),
-    duration_minutes: z.number().int().positive().max(10_080).optional().describe("How long you need the GPU, for the cost estimate. Default 60"),
+    duration_minutes: z.number().int().positive().max(43_200).optional().describe("How long you need the GPU, for the cost estimate. Default 60"),
     rentable_only: z.boolean().optional().describe("Hide offers that cannot be rented right now"),
     limit: z.number().int().min(1).max(50).optional().describe("Number of offers to return. Default 10"),
     vault: address.optional().describe("Vault to check policy against. Defaults to the configured vault"),
@@ -70,7 +70,7 @@ export const gpuRent = tool({
   local: true,
   inputSchema: {
     offer_id: z.string().min(3).describe("offer_id from gpu_quote"),
-    duration_minutes: z.number().int().positive().max(10_080),
+    duration_minutes: z.number().int().positive().max(43_200),
     ssh_public_key: z.string().min(20).optional().describe("Public key to install on the machine. Defaults to METERRA_SSH_PUBLIC_KEY"),
     docker_image: z.string().optional(),
     max_total_usdg: usdgAmount.optional().describe("Refuse if the quoted total is higher than this"),
