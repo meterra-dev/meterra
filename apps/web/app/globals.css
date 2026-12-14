@@ -17,9 +17,10 @@
   --paper-line: color-mix(in srgb, #16191d 35%, #f4f1ea);
   --mint-on-paper: color-mix(in srgb, #3debb0 80%, #16191d);
 
-  --display: "Bricolage Grotesque Variable", "Arial Narrow", system-ui, sans-serif;
-  --sans: "Hanken Grotesk Variable", system-ui, -apple-system, "Segoe UI", sans-serif;
-  --mono: "JetBrains Mono Variable", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  /* Geist for headlines and text, Geist Mono for prices and numbers. The wordmark is drawn, not set. */
+  --display: "Geist Variable", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --sans: "Geist Variable", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono: "Geist Mono Variable", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
 
   --radius: 12px;
   --radius-sm: 8px;
@@ -84,7 +85,7 @@ h3,
 h4 {
   font-family: var(--display);
   margin: 0;
-  font-weight: 750;
+  font-weight: 600;
   text-wrap: balance;
 }
 
@@ -413,11 +414,10 @@ pre {
 }
 
 .hero h1 {
-  font-size: clamp(44px, 6vw, 84px);
-  line-height: 0.92;
-  letter-spacing: -0.035em;
-  font-stretch: 78%;
-  font-weight: 800;
+  font-size: clamp(40px, 5.2vw, 72px);
+  line-height: 1;
+  letter-spacing: -0.04em;
+  font-weight: 600;
   max-width: 9em;
 }
 
@@ -471,7 +471,7 @@ pre {
 
 .readout .price {
   font-family: var(--mono);
-  font-weight: 700;
+  font-weight: 600;
   font-size: clamp(36px, 4vw, 48px);
   line-height: 1;
   letter-spacing: -0.03em;
@@ -479,6 +479,7 @@ pre {
 }
 
 .readout .price span {
+  margin-left: 8px;
   font-family: var(--sans);
   font-size: 15px;
   font-weight: 500;
@@ -599,6 +600,12 @@ pre {
   .watcher {
     width: min(250px, 72vw);
   }
+  .gpu-picker {
+    gap: 0 2px;
+  }
+  .gpu-picker button {
+    padding: 0 7px;
+  }
   .hero-offers {
     width: 100%;
     margin-top: 32px;
@@ -612,11 +619,10 @@ pre {
 }
 
 .band-text h2 {
-  font-size: clamp(30px, 3.8vw, 48px);
-  line-height: 1;
-  letter-spacing: -0.025em;
-  font-stretch: 80%;
-  font-weight: 800;
+  font-size: clamp(28px, 3.3vw, 42px);
+  line-height: 1.08;
+  letter-spacing: -0.03em;
+  font-weight: 600;
   max-width: 15em;
 }
 
@@ -712,7 +718,7 @@ pre {
   display: flex;
   align-items: center;
   gap: 10px;
-  font: 700 16px/1 var(--display);
+  font: 600 16px/1 var(--display);
 }
 
 .receipt-meta {
@@ -745,7 +751,7 @@ pre {
 }
 
 .receipt .row.strong {
-  font-weight: 700;
+  font-weight: 600;
 }
 
 .receipt .row.live span:first-child::before {
@@ -790,7 +796,7 @@ pre {
 
 .plate-head h3 {
   font-size: 20px;
-  font-weight: 750;
+  font-weight: 600;
 }
 
 .plate dl {
@@ -855,8 +861,7 @@ table.compare thead td {
 table.compare thead th {
   font-family: var(--display);
   font-size: 22px;
-  font-stretch: 85%;
-  font-weight: 750;
+  font-weight: 600;
 }
 
 table.compare tbody th {
@@ -885,8 +890,7 @@ table.compare tbody th {
   }
   .market-card h3 {
     font-size: 22px;
-    font-stretch: 85%;
-    font-weight: 750;
+    font-weight: 600;
   }
   .market-card dl {
     margin: 10px 0 0;
@@ -995,12 +999,11 @@ table.compare tbody th {
 
 .fee {
   font-family: var(--mono);
-  font-weight: 800;
-  font-size: clamp(72px, 10vw, 128px);
-  line-height: 0.85;
-  letter-spacing: -0.06em;
+  font-weight: 600;
+  font-size: clamp(64px, 9vw, 112px);
+  line-height: 0.9;
+  letter-spacing: -0.05em;
   color: var(--mint);
-  font-stretch: 100%;
 }
 
 .fee-text {
@@ -1142,8 +1145,7 @@ table.compare tbody th {
   font-size: clamp(36px, 4.6vw, 56px);
   line-height: 1;
   letter-spacing: -0.03em;
-  font-stretch: 80%;
-  font-weight: 800;
+  font-weight: 600;
 }
 
 .doc-body .updated {
@@ -1154,7 +1156,6 @@ table.compare tbody th {
 
 .doc-body h2 {
   font-size: 28px;
-  font-stretch: 88%;
   line-height: 1.1;
   margin-top: 56px;
   padding-top: 22px;
@@ -1164,7 +1165,7 @@ table.compare tbody th {
 
 .doc-body h3 {
   font-size: 19px;
-  font-weight: 700;
+  font-weight: 600;
   margin-top: 28px;
   scroll-margin-top: 24px;
 }
@@ -1288,8 +1289,7 @@ table.compare tbody th {
   font-size: clamp(36px, 5vw, 64px);
   line-height: 0.95;
   letter-spacing: -0.03em;
-  font-stretch: 80%;
-  font-weight: 800;
+  font-weight: 600;
 }
 
 .lost p {
@@ -1383,20 +1383,19 @@ table.compare tbody th {
 
 .app h1 {
   font-size: clamp(30px, 4vw, 44px);
-  font-stretch: 82%;
-  font-weight: 800;
+  font-weight: 600;
   line-height: 1.02;
   letter-spacing: -0.025em;
 }
 
 .app h2 {
   font-size: 21px;
-  font-weight: 700;
+  font-weight: 600;
 }
 
 .app h3 {
   font-size: 17px;
-  font-weight: 700;
+  font-weight: 600;
 }
 
 .vault-line {
@@ -1493,7 +1492,7 @@ table.compare tbody th {
 
 .big-figure {
   font-family: var(--mono);
-  font-weight: 750;
+  font-weight: 600;
   font-size: clamp(40px, 6vw, 64px);
   line-height: 1;
   letter-spacing: -0.05em;
@@ -1624,8 +1623,7 @@ table.compare tbody th {
 
 .job-card .gpu {
   font-family: var(--display);
-  font-stretch: 80%;
-  font-weight: 800;
+  font-weight: 600;
   font-size: 32px;
   line-height: 1;
 }

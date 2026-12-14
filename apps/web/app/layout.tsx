@@ -1,7 +1,6 @@
 import type { Metadata, Viewport } from "next";
-import "@fontsource-variable/bricolage-grotesque/standard.css";
-import "@fontsource-variable/hanken-grotesk/index.css";
-import "@fontsource-variable/jetbrains-mono/index.css";
+import "@fontsource-variable/geist/index.css";
+import "@fontsource-variable/geist-mono/index.css";
 import "./globals.css";
 import { SITE } from "@/lib/site";
 

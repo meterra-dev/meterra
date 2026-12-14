@@ -62,7 +62,7 @@ export default function Home() {
         <section className="hero" aria-labelledby="hero-title">
           <div className="wrap hero-grid">
             <div className="hero-title">
-              <h1 id="hero-title">GPU budgets your agents can&apos;t break</h1>
+              <h1 id="hero-title">GPU budgets your agents can&rsquo;t break</h1>
               <p className="lede">Agents rent compute on TensorGrid, Latens and idlex, paid from a capped USDG vault you control.</p>
             </div>
             <LiveWatcher />
