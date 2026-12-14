@@ -88,3 +88,7 @@ Setup for OpenAI Agents, Eliza, Hermes and any other MCP client is in the docs o
 ## License
 
 MIT
+
+## Running Meterra
+
+Deploying the factory, settling jobs and publishing the package are covered in [docs/OPERATIONS.md](docs/OPERATIONS.md).

@@ -315,6 +315,12 @@ export default function Docs() {
             Meterra charges 1% of the value of compute delivered, when a job settles. The contract caps the fee at 1% and only on
             what the job actually paid. Nothing is charged on failed jobs, refunds, undelivered time or idle balances.
           </p>
+          <p>
+            A closed job settles 24 hours after it closes. That leaves time for marketplace refunds to be recorded and for you to
+            dispute the job from the dashboard; a disputed job is never charged a fee. Delivered value is worked out from the chain:
+            what the job paid, minus recorded refunds, and for per-second billing no more than the time the agent reported at the
+            job&apos;s hourly rate.
+          </p>
 
           <h2 id="receipts">Receipts</h2>
           <p>
