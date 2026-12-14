@@ -234,12 +234,6 @@ pre {
   width: auto;
 }
 
-.brand-line {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  min-width: 0;
-}
 
 .nav {
   display: flex;

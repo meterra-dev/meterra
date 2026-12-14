@@ -27,12 +27,9 @@ export function SiteHeader() {
   return (
     <header className="site-header">
       <div className="wrap">
-        <div className="brand-line">
-          <Link href="/" className="logo-link" aria-label="Meterra home">
-            <img src="/logo.svg" alt="Meterra" width={154} height={28} />
-          </Link>
-          <span className="badge">Preview</span>
-        </div>
+        <Link href="/" className="logo-link" aria-label="Meterra home">
+          <img src="/logo.svg" alt="Meterra" width={154} height={28} />
+        </Link>
         <nav className="nav" aria-label="Main">
           {LINKS.map((l) => (
             <Link key={l.href} href={l.href} aria-current={pathname === l.href ? "page" : undefined}>
