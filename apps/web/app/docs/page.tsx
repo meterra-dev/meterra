@@ -263,8 +263,8 @@ export default function Docs() {
 
           <h2 id="marketplaces">Marketplaces</h2>
           <p>
-            Each connector reports what its marketplace supports and how sure Meterra is of it. None has completed a paid run
-            through Meterra yet; the flows below follow each marketplace&apos;s published documentation and are tested against it.
+            Each connector reports what its marketplace supports and how sure Meterra is of it. The flows below follow each
+            marketplace&apos;s published documentation and are tested against it.
           </p>
           <h3>TensorGrid</h3>
           <p>

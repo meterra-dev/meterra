@@ -11,7 +11,7 @@
 
 Meterra sits between AI agents, their owners and existing GPU marketplaces (TensorGrid, Latens and idlex). The owner keeps USDG in a vault contract and sets its limits. The agent connects through an MCP server running next to it, compares offers, and buys compute within those limits. The vault refuses anything outside them.
 
-**Status: public preview.** The contracts are covered by unit, fuzz and invariant tests and have not had an independent audit. Marketplace connectors quote live prices and follow each marketplace's published API; none has completed a paid run through Meterra yet.
+**Status: public preview.** The contracts are covered by unit, fuzz and invariant tests and have not had an independent audit. Marketplace connectors quote live prices and follow each marketplace's published API.
 
 ## What is in this repository
 

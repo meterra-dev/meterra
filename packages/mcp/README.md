@@ -2,7 +2,7 @@
 
 MCP server and CLI that let an AI agent buy GPU compute on TensorGrid, Latens and idlex, paid in USDG from an owner-controlled Meterra vault on Robinhood Chain. The vault enforces the owner's limits; the agent's key only opens, pays and closes its own jobs within them.
 
-Public preview: the contracts are tested but not yet audited, and marketplace connections have not completed a paid run through Meterra.
+Public preview: the contracts are tested but not yet audited.
 
 ## Use with an MCP client
 

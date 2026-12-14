@@ -126,8 +126,8 @@ export default function Home() {
             <div className="band-text">
               <h2 id="markets-title">Three marketplaces, compared before anything is paid</h2>
               <p className="note">
-                <span className="swatch hollow" aria-hidden="true" />
-                All three quote live prices. None has completed a paid run through Meterra yet.
+                <span className="swatch" aria-hidden="true" />
+                All three quote live prices.
               </p>
             </div>
             <div className="compare-wrap">
