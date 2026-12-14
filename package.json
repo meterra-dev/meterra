@@ -11,10 +11,11 @@
     "node": ">=20.10"
   },
   "scripts": {
-    "build": "npm run build -w @meterra/core && npm run build -w meterra && npm run build -w @meterra/web",
+    "build": "npm run build -w meterra && npm run build -w @meterra/web",
     "test": "npm run test -w @meterra/core && npm run test -w meterra",
     "test:contracts": "cd contracts && forge test",
     "typecheck": "npm run typecheck --workspaces --if-present",
     "dev": "npm run dev -w @meterra/web"
-  }
+  },
+  "license": "MIT"
 }

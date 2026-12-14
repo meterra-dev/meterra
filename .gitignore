@@ -14,3 +14,5 @@ contracts/out/
 contracts/cache/
 contracts/broadcast/*/31337/
 lcov.info
+.scratch/
+*.tsbuildinfo
