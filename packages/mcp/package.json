@@ -30,6 +30,7 @@
   },
   "files": [
     "dist",
+    "verify",
     "README.md"
   ],
   "engines": {
@@ -38,7 +39,8 @@
   "scripts": {
     "build": "tsup",
     "test": "vitest run",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "verify-input": "node scripts/verify-input.mjs"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.32.0",

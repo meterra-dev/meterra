@@ -15,7 +15,9 @@
     "test": "npm run test -w @meterra/core && npm run test -w meterra",
     "test:contracts": "cd contracts && forge test",
     "typecheck": "npm run typecheck --workspaces --if-present",
-    "dev": "npm run dev -w @meterra/web"
+    "dev": "npm run dev -w @meterra/web",
+    "deploy": "npm run build -w meterra && node packages/mcp/dist/cli.js deploy",
+    "settle": "npm run build -w meterra && node packages/mcp/dist/cli.js settle"
   },
   "license": "MIT"
 }
