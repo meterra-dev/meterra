@@ -1,0 +1,32 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+      - uses: foundry-rs/foundry-toolchain@v1
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Contracts
+        working-directory: contracts
+        run: forge test
+      - run: npm ci
+      - run: npm run abi -w @meterra/core
+      - name: Typecheck
+        run: npx tsc --noEmit -p packages/core && npx tsc --noEmit -p packages/mcp && npx tsc --noEmit -p apps/web
+      - name: Build the CLI
+        run: npm run build -w meterra
+      - name: Core and MCP tests (with a local anvil chain)
+        run: npm test
+      - name: Website build
+        run: npm run build -w @meterra/web
