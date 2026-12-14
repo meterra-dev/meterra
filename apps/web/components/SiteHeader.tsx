@@ -31,9 +31,7 @@ export function SiteHeader() {
           <Link href="/" className="logo-link" aria-label="Meterra home">
             <img src="/logo.svg" alt="Meterra" width={154} height={28} />
           </Link>
-          <a href="#preview" className="badge" title="What preview means">
-            Preview
-          </a>
+          <span className="badge">Preview</span>
         </div>
         <nav className="nav" aria-label="Main">
           {LINKS.map((l) => (

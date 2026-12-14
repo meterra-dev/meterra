@@ -22,7 +22,4 @@ export const FACTORY: Address | null = rawFactory && /^0x[0-9a-fA-F]{40}$/.test(
 /** Where the main call to action leads. Until the factory is live, a visitor can connect an agent but not open a vault. */
 export const PRIMARY_CTA = FACTORY ? { href: "/app", label: "Open dashboard" } : { href: "/#connect", label: "Connect an agent" };
 
-export const PREVIEW_NOTE =
-  "Meterra is a public preview. The vault contracts are open source and tested, but have not had an independent audit. Marketplace connections quote live prices and have not yet completed a paid run through Meterra.";
-
 export const RPC_URL = process.env.METERRA_RPC_URL || undefined;

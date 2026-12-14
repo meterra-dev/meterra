@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { PREVIEW_NOTE, SITE } from "@/lib/site";
+import { SITE } from "@/lib/site";
 import { Year } from "./Year";
 
 export function SiteFooter() {
@@ -27,9 +27,6 @@ export function SiteFooter() {
             <Link href="/privacy">Privacy Policy</Link>
           </nav>
         </div>
-        <p className="preview-note" id="preview">
-          <span className="badge">Preview</span> {PREVIEW_NOTE}
-        </p>
         <div className="bottom">
           <span>&copy; <Year initial={year} /> Meterra</span>
           <span>Settles in USDG on Robinhood Chain</span>
