@@ -25,24 +25,24 @@ export function SiteHeader() {
   }, [open]);
 
   return (
-    <header className="site-header">
-      <div className="wrap">
-        <Link href="/" className="logo-link" aria-label="Meterra home">
+    <header className="topbar">
+      <div className="frame">
+        <Link href="/" className="home-mark" aria-label="Meterra home">
           <img src="/logo.svg" alt="Meterra" width={154} height={28} />
         </Link>
-        <nav className="nav" aria-label="Main">
+        <nav className="topnav" aria-label="Main">
           {LINKS.map((l) => (
             <Link key={l.href} href={l.href} aria-current={pathname === l.href ? "page" : undefined}>
               {l.label}
             </Link>
           ))}
-          <Link href={PRIMARY_CTA.href} className="btn btn-sm btn-primary">
+          <Link href={PRIMARY_CTA.href} className="pill pill-small pill-mint">
             {PRIMARY_CTA.label}
           </Link>
         </nav>
         <button
           type="button"
-          className="menu-button"
+          className="drawer-toggle"
           aria-expanded={open}
           aria-controls="mobile-nav"
           aria-label={open ? "Close menu" : "Open menu"}
@@ -57,13 +57,13 @@ export function SiteHeader() {
           </svg>
         </button>
       </div>
-      <nav id="mobile-nav" className="mobile-nav" data-open={open} aria-label="Mobile">
+      <nav id="mobile-nav" className="drawer" data-open={open} aria-label="Mobile">
         {LINKS.map((l) => (
           <Link key={l.href} href={l.href} onClick={() => setOpen(false)}>
             {l.label}
           </Link>
         ))}
-        <Link href={PRIMARY_CTA.href} className="btn btn-primary" onClick={() => setOpen(false)}>
+        <Link href={PRIMARY_CTA.href} className="pill pill-mint" onClick={() => setOpen(false)}>
           {PRIMARY_CTA.label}
         </Link>
       </nav>

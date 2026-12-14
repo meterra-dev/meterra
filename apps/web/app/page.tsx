@@ -4,84 +4,104 @@ import { SiteHeader } from "@/components/SiteHeader";
 import { SiteFooter } from "@/components/SiteFooter";
 import { LiveWatcher } from "@/components/LiveWatcher";
 import { Receipt } from "@/components/Receipt";
-import { AgentSetup } from "@/components/AgentSetup";
+import { ConnectLine } from "@/components/ConnectLine";
+import { Arrow } from "@/components/Arrow";
 import { PRIMARY_CTA } from "@/lib/site";
 
 export const metadata: Metadata = { alternates: { canonical: "/" } };
 
-const POLICY: [string, string][] = [
-  ["Highest hourly price", "4.00 USDG"],
-  ["Most per job", "50.00 USDG"],
-  ["Daily limit", "120.00 USDG"],
-  ["Jobs at once", "3"],
-  ["GPUs", "H100, A100"],
-  ["Marketplaces", "TensorGrid, Latens"],
-  ["New payment address", "Waits 24 hours"],
+/** The example limits, read like an instrument panel. */
+const LIMITS: { label: string; value: string; unit: string }[] = [
+  { label: "Highest price", value: "4.00", unit: "USDG per GPU hour" },
+  { label: "Per job", value: "50.00", unit: "USDG" },
+  { label: "Per day", value: "120.00", unit: "USDG" },
+  { label: "At once", value: "3", unit: "jobs" },
+  { label: "New address", value: "24", unit: "hours before it can be paid" },
 ];
 
 const MARKETS = [
   {
     name: "TensorGrid",
-    rows: {
-      Billing: "Per second, from when the machine is ready",
-      "What you get": "A GPU machine over SSH, or pay-per-output models",
-      Refunds: "Unused time as TensorGrid credit. Full refund if not ready in 25 minutes",
-      "How the vault pays": "Tops up credits, signs in with the vault",
-    },
+    rows: [
+      ["Billing", "Per second, from when the machine is ready"],
+      ["What you get", "A GPU machine over SSH, or pay-per-output models"],
+      ["Refunds", "Unused time as TensorGrid credit. Full refund if not ready in 25 minutes"],
+      ["How the vault pays", "Tops up credits, signs in with the vault"],
+    ],
   },
   {
     name: "Latens",
-    rows: {
-      Billing: "Whole hours, paid before it starts",
-      "What you get": "A GPU machine over SSH, or a container",
-      Refunds: "Full refund if not ready in 30 minutes",
-      "How the vault pays": "Pays the quoted treasury address",
-    },
+    rows: [
+      ["Billing", "Whole hours, paid before it starts"],
+      ["What you get", "A GPU machine over SSH, or a container"],
+      ["Refunds", "Full refund if not ready in 30 minutes"],
+      ["How the vault pays", "Pays the quoted treasury address"],
+    ],
   },
   {
     name: "idlex",
-    rows: {
-      Billing: "Per job, after the result is checked",
-      "What you get": "AI jobs run through the idlex API",
-      Refunds: "Failed or disputed jobs are never charged",
-      "How the vault pays": "Through a payer wallet you approve",
-    },
+    rows: [
+      ["Billing", "Per job, after the result is checked"],
+      ["What you get", "AI jobs run through the idlex API"],
+      ["Refunds", "Failed or disputed jobs are never charged"],
+      ["How the vault pays", "Through a payer wallet you approve"],
+    ],
   },
 ] as const;
-const ROWS = Object.keys(MARKETS[0].rows) as (keyof (typeof MARKETS)[number]["rows"])[];
-
-function Ticks() {
-  return <div className="ticks" aria-hidden="true" />;
-}
 
 export default function Home() {
   return (
     <>
       <SiteHeader />
       <main id="main">
-        <section className="hero" aria-labelledby="hero-title">
-          <div className="wrap hero-grid">
-            <div className="hero-title">
-              <h1 id="hero-title">GPU budgets your agents can&rsquo;t break</h1>
-              <p className="lede">Agents rent compute on TensorGrid, Latens and idlex, paid from a capped USDG vault you control.</p>
+        <section className="opening" aria-labelledby="opening-title">
+          <div className="frame opening-stack">
+            <div className="opening-words">
+              <h1 id="opening-title">GPU budgets your agents can&rsquo;t break</h1>
+              <p>Agents rent compute on TensorGrid, Latens and idlex, paid from a capped USDG vault you control.</p>
             </div>
-            <LiveWatcher />
-            <div className="hero-cta">
-              <Link className="btn btn-primary" href={PRIMARY_CTA.href}>
+            <div className="opening-actions">
+              <Link className="pill pill-mint" href={PRIMARY_CTA.href}>
                 {PRIMARY_CTA.label}
               </Link>
-              <Link className="text-link" href="/docs">
-                Read the docs
+              <Link className="go-link" href="/docs">
+                Read the docs <Arrow />
               </Link>
             </div>
+            <LiveWatcher />
           </div>
         </section>
 
-        <Ticks />
+        <div className="ticks" aria-hidden="true" />
 
-        <section className="band" id="how-it-works" aria-labelledby="receipt-title">
-          <div className="wrap split">
-            <div className="band-text">
+        <section className="band band-mint limits" id="limits" aria-labelledby="limits-title">
+          <div className="frame">
+            <div className="limits-head">
+              <h2 id="limits-title">What can an agent spend? Exactly what you set.</h2>
+              <p>The vault is capped: agents spend only what you deposit, inside rules only your wallet can change.</p>
+            </div>
+            <dl className="instrument" aria-label="Example vault limits">
+              {LIMITS.map((l) => (
+                <div key={l.label} className="instrument-cell">
+                  <dt>{l.label}</dt>
+                  <dd>
+                    <span className="instrument-value">{l.value}</span>
+                    <span className="instrument-unit">{l.unit}</span>
+                  </dd>
+                </div>
+              ))}
+            </dl>
+            <p className="limits-foot">
+              <span className="stamp">Example</span>
+              <span>Freeze stops all new spending in one transaction.</span>
+              <span>Coming next: fund a vault from a Priors or Longbow credit line.</span>
+            </p>
+          </div>
+        </section>
+
+        <section className="band band-paper receipt-band" id="how-it-works" aria-labelledby="receipt-title">
+          <div className="frame receipt-layout">
+            <div className="receipt-words">
               <h2 id="receipt-title">Every job prints a receipt</h2>
               <p>
                 The vault pays while compute is delivered and takes back what is left. When the job settles, the receipt&apos;s
@@ -92,77 +112,24 @@ export default function Home() {
           </div>
         </section>
 
-        <Ticks />
-
-        <section className="band" id="limits" aria-labelledby="limits-title">
-          <div className="wrap split flip">
-            <div className="band-text">
-              <h2 id="limits-title">What can an agent spend? Exactly what you set.</h2>
-              <p>The vault is capped: agents spend only what you deposit, inside rules that only your wallet can change.</p>
-              <p className="next">Coming next: fund a vault from a Priors or Longbow credit line instead of a deposit.</p>
-            </div>
-            <div className="plate" role="group" aria-labelledby="plate-title">
-              <div className="plate-head">
-                <h3 id="plate-title">Vault policy</h3>
-                <span className="badge">Example</span>
-              </div>
-              <dl>
-                {POLICY.map(([k, v]) => (
-                  <div key={k}>
-                    <dt>{k}</dt>
-                    <dd>{v}</dd>
-                  </div>
-                ))}
-              </dl>
-              <p className="plate-foot">Freeze stops all new spending in one transaction. Owner only.</p>
-            </div>
-          </div>
-        </section>
-
-        <Ticks />
-
-        <section className="band" id="marketplaces" aria-labelledby="markets-title">
-          <div className="wrap">
-            <div className="band-text">
+        <section className="band markets-band" id="marketplaces" aria-labelledby="markets-title">
+          <div className="frame">
+            <div className="markets-head">
               <h2 id="markets-title">Three marketplaces, compared before anything is paid</h2>
-              <p className="note">
+              <p className="markets-note">
                 <span className="swatch" aria-hidden="true" />
                 All three quote live prices.
               </p>
             </div>
-            <div className="compare-wrap">
-              <table className="compare">
-                <thead>
-                  <tr>
-                    <td />
-                    {MARKETS.map((m) => (
-                      <th key={m.name} scope="col">
-                        {m.name}
-                      </th>
-                    ))}
-                  </tr>
-                </thead>
-                <tbody>
-                  {ROWS.map((r) => (
-                    <tr key={r}>
-                      <th scope="row">{r}</th>
-                      {MARKETS.map((m) => (
-                        <td key={m.name}>{m.rows[r]}</td>
-                      ))}
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-            <div className="market-cards">
+            <div className="markets">
               {MARKETS.map((m) => (
-                <article key={m.name} className="market-card" aria-label={m.name}>
-                  <h3>{m.name}</h3>
+                <article key={m.name} className="market-col" aria-labelledby={`market-${m.name}`}>
+                  <h3 id={`market-${m.name}`}>{m.name}</h3>
                   <dl>
-                    {ROWS.map((r) => (
-                      <div key={r}>
-                        <dt>{r}</dt>
-                        <dd>{m.rows[r]}</dd>
+                    {m.rows.map(([k, v]) => (
+                      <div key={k}>
+                        <dt>{k}</dt>
+                        <dd>{v}</dd>
                       </div>
                     ))}
                   </dl>
@@ -172,38 +139,34 @@ export default function Home() {
           </div>
         </section>
 
-        <Ticks />
-
-        <section className="band" id="connect" aria-labelledby="connect-title">
-          <div className="wrap">
-            <div className="band-text">
-              <h2 id="connect-title">Add it to your agent with one command</h2>
-              <p>
-                Meterra runs next to the agent, so the agent&apos;s key never leaves its machine.{" "}
-                <Link href="/docs#connect">Setup guide</Link>
-              </p>
-            </div>
-            <AgentSetup />
+        <section className="band band-mint plug" id="connect" aria-labelledby="connect-title">
+          <div className="frame">
+            <h2 id="connect-title">Plug your agent into the vault.</h2>
+            <ConnectLine command="npx -y meterra" />
+            <p className="plug-note">
+              Give it your vault address and the agent&apos;s own key; the key stays on the agent&apos;s machine.{" "}
+              <Link href="/docs#connect">
+                Setup for Claude Code, OpenAI Agents, Eliza and Hermes <Arrow />
+              </Link>
+            </p>
           </div>
         </section>
 
-        <Ticks />
-
-        <section className="band pricing" id="pricing" aria-labelledby="pricing-title">
-          <div className="wrap">
-            <h2 id="pricing-title" className="fee">
-              <span className="sr">Pricing: </span>1%
+        <section className="band closing" id="pricing" aria-labelledby="pricing-title">
+          <div className="frame closing-stack">
+            <h2 id="pricing-title" className="closing-fee">
+              <span className="offscreen">Pricing: </span>1%
             </h2>
-            <p className="fee-text">
+            <p>
               Of the compute actually delivered, taken when a job settles. Nothing on failed jobs, refunds or money sitting in your
               vault.
             </p>
-            <div className="pricing-cta">
-              <Link className="btn btn-primary" href={PRIMARY_CTA.href}>
+            <div className="opening-actions">
+              <Link className="pill pill-mint" href={PRIMARY_CTA.href}>
                 {PRIMARY_CTA.label}
               </Link>
-              <Link className="text-link" href="/docs">
-                Read the docs
+              <Link className="go-link" href="/docs">
+                Read the docs <Arrow />
               </Link>
             </div>
           </div>

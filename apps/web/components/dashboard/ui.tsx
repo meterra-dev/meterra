@@ -23,12 +23,12 @@ export function MoneyField({
 }) {
   const id = useId();
   return (
-    <div className="field">
+    <div className="entry">
       <label htmlFor={id}>{label}</label>
-      <div className="input-wrap">
+      <div className="entry-wrap">
         <input
           id={id}
-          className="input with-unit num"
+          className="entry-box has-unit tnum"
           inputMode={inputMode}
           autoComplete="off"
           value={value}
@@ -37,16 +37,16 @@ export function MoneyField({
           aria-describedby={error ? `${id}-e` : hint ? `${id}-h` : undefined}
           onChange={(e) => onChange(e.target.value)}
         />
-        <span className="unit" aria-hidden="true">
+        <span className="entry-unit" aria-hidden="true">
           {unit}
         </span>
       </div>
       {error ? (
-        <span id={`${id}-e`} className="field-error">
+        <span id={`${id}-e`} className="entry-error">
           {error}
         </span>
       ) : hint ? (
-        <span id={`${id}-h`} className="hint">
+        <span id={`${id}-h`} className="entry-hint">
           {hint}
         </span>
       ) : null}
@@ -73,11 +73,11 @@ export function TextField({
 }) {
   const id = useId();
   return (
-    <div className="field">
+    <div className="entry">
       <label htmlFor={id}>{label}</label>
       <input
         id={id}
-        className="input"
+        className="entry-box"
         value={value}
         placeholder={placeholder}
         disabled={disabled}
@@ -88,11 +88,11 @@ export function TextField({
         onChange={(e) => onChange(e.target.value.trim())}
       />
       {error ? (
-        <span id={`${id}-e`} className="field-error">
+        <span id={`${id}-e`} className="entry-error">
           {error}
         </span>
       ) : hint ? (
-        <span id={`${id}-h`} className="hint">
+        <span id={`${id}-h`} className="entry-hint">
           {hint}
         </span>
       ) : null}

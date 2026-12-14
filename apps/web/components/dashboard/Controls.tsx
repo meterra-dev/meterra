@@ -51,19 +51,19 @@ export function Controls({
   return (
     <div style={{ marginTop: 24 }}>
       {!isOwner && (
-        <p className="empty" role="note" style={{ marginTop: 0, marginBottom: 4 }}>
+        <p className="nothing-yet" role="note" style={{ marginTop: 0, marginBottom: 4 }}>
           <strong>View only.</strong>
           Only the vault&apos;s owner can change these settings. Connect the owner wallet to edit them.
         </p>
       )}
-      <div className="segments" role="tablist" aria-label="Vault settings" style={isOwner ? { marginTop: 0 } : undefined}>
+      <div className="switch" role="tablist" aria-label="Vault settings" style={isOwner ? { marginTop: 0 } : undefined}>
         {sections.map((x) => (
           <button
             key={x.id}
             id={`controls-${x.id}`}
             type="button"
             role="tab"
-            className="segment"
+            className="switch-option"
             aria-selected={x.id === shown}
             aria-controls={`controls-${x.id}-panel`}
             tabIndex={x.id === shown ? 0 : -1}
@@ -81,17 +81,17 @@ export function Controls({
           </button>
         ))}
       </div>
-      <div id="controls-limits-panel" role="tabpanel" aria-labelledby="controls-limits" className="segment-panel" hidden={shown !== "limits"}>
+      <div id="controls-limits-panel" role="tabpanel" aria-labelledby="controls-limits" className="switch-panel" hidden={shown !== "limits"}>
         <PolicyPanel vault={vault} disabled={disabled} run={run} send={send} />
       </div>
-      <div id="controls-approvals-panel" role="tabpanel" aria-labelledby="controls-approvals" className="segment-panel" hidden={shown !== "approvals"}>
+      <div id="controls-approvals-panel" role="tabpanel" aria-labelledby="controls-approvals" className="switch-panel" hidden={shown !== "approvals"}>
         <ApprovalsPanel vault={vault} disabled={disabled} run={run} send={send} />
       </div>
-      <div id="controls-addresses-panel" role="tabpanel" aria-labelledby="controls-addresses" className="segment-panel" hidden={shown !== "addresses"}>
+      <div id="controls-addresses-panel" role="tabpanel" aria-labelledby="controls-addresses" className="switch-panel" hidden={shown !== "addresses"}>
         <DestinationsPanel vault={vault} disabled={disabled} run={run} send={send} />
       </div>
       {account && (
-        <div id="controls-funds-panel" role="tabpanel" aria-labelledby="controls-funds" className="segment-panel" hidden={shown !== "funds"}>
+        <div id="controls-funds-panel" role="tabpanel" aria-labelledby="controls-funds" className="switch-panel" hidden={shown !== "funds"}>
           <FundsPanel vault={vault} account={account} disabled={disabled} run={run} send={send} deposit={deposit} walletBalance={walletBalance} />
         </div>
       )}
@@ -124,11 +124,11 @@ function PolicyPanel({ vault, disabled, run, send }: { vault: VaultView; disable
   const perJobOverDaily = valid && Number(form.perJob) > Number(form.daily) && Number(form.daily) > 0;
 
   return (
-    <section className="panel" aria-labelledby="limits-h">
+    <section className="slab" aria-labelledby="limits-h">
       <h2 id="limits-h">Spending limits</h2>
-      <p className="help">The vault checks every purchase against these. Setting a limit to 0 blocks that kind of spending.</p>
+      <p className="slab-help">The vault checks every purchase against these. Setting a limit to 0 blocks that kind of spending.</p>
       <form
-        className="form"
+        className="entry-form"
         onSubmit={async (e) => {
           e.preventDefault();
           setTouched(true);
@@ -150,19 +150,19 @@ function PolicyPanel({ vault, disabled, run, send }: { vault: VaultView; disable
           );
         }}
       >
-        <div className="form-row">
+        <div className="entry-pair">
           <MoneyField label="Highest hourly price" value={form.hourly} disabled={disabled} onChange={(v) => setForm({ ...form, hourly: v })} error={touched ? errors.hourly : null} hint="Per hour for the whole rental" />
           <MoneyField label="Most per job" value={form.perJob} disabled={disabled} onChange={(v) => setForm({ ...form, perJob: v })} error={touched ? errors.perJob : null} hint="The most one rental or job may commit" />
           <MoneyField label="Daily limit" value={form.daily} disabled={disabled} onChange={(v) => setForm({ ...form, daily: v })} error={touched ? errors.daily : null} hint="Resets at midnight UTC" />
           <MoneyField label="Jobs at once" value={form.jobs} unit="jobs" inputMode="numeric" disabled={disabled} onChange={(v) => setForm({ ...form, jobs: v })} error={touched ? errors.jobs : null} hint="Across all agents" />
         </div>
-        {perJobOverDaily && <p className="muted" style={{ fontSize: 14 }}>The per-job limit is above the daily limit, so the daily limit is what applies.</p>}
-        <div className="actions-row">
-          <button type="submit" className="btn btn-primary btn-sm" disabled={disabled || !changed}>
+        {perJobOverDaily && <p className="dim" style={{ fontSize: 14 }}>The per-job limit is above the daily limit, so the daily limit is what applies.</p>}
+        <div className="action-line">
+          <button type="submit" className="pill pill-mint pill-small" disabled={disabled || !changed}>
             Save limits
           </button>
           {changed && !disabled && (
-            <button type="button" className="btn btn-ghost btn-sm" onClick={() => setForm(initial)}>
+            <button type="button" className="pill pill-quiet pill-small" onClick={() => setForm(initial)}>
               Undo changes
             </button>
           )}
@@ -201,32 +201,32 @@ function ApprovalsPanel({ vault, disabled, run, send }: { vault: VaultView; disa
   };
 
   return (
-    <section className="panel" aria-labelledby="approvals-h">
+    <section className="slab" aria-labelledby="approvals-h">
       <h2 id="approvals-h">Marketplaces and GPUs</h2>
-      <p className="help">Agents can only buy from approved marketplaces, and only the GPU models you approve here.</p>
+      <p className="slab-help">Agents can only buy from approved marketplaces, and only the GPU models you approve here.</p>
       <h3 style={{ marginTop: 18 }}>Marketplaces</h3>
-      <div className="toggle-list" role="group" aria-label="Marketplaces">
+      <div className="flip-picks" role="group" aria-label="Marketplaces">
         {MARKETS.map((k) => (
-          <button key={k} type="button" className="toggle" aria-pressed={markets.has(k)} disabled={disabled} onClick={() => toggle(markets, k, setMarkets)}>
+          <button key={k} type="button" className="flip-pick" aria-pressed={markets.has(k)} disabled={disabled} onClick={() => toggle(markets, k, setMarkets)}>
             {MARKET_NAMES[k]}
           </button>
         ))}
       </div>
       <h3 style={{ marginTop: 22 }}>GPU models</h3>
-      <div className="toggle-list" role="group" aria-label="GPU models">
+      <div className="flip-picks" role="group" aria-label="GPU models">
         {catalog.map((gpu) => (
-          <button key={gpu.key} type="button" className="toggle" aria-pressed={gpus.has(gpu.key)} disabled={disabled} onClick={() => toggle(gpus, gpu.key, setGpus)}>
+          <button key={gpu.key} type="button" className="flip-pick" aria-pressed={gpus.has(gpu.key)} disabled={disabled} onClick={() => toggle(gpus, gpu.key, setGpus)}>
             {gpu.key === "JOB" ? "Per-job compute" : gpu.key}
           </button>
         ))}
       </div>
-      <p className="muted" style={{ fontSize: 14, marginTop: 12 }}>
+      <p className="dim" style={{ fontSize: 14, marginTop: 12 }}>
         Per-job compute lets agents run jobs on marketplaces such as idlex, where the marketplace picks the hardware.
       </p>
-      <div className="actions-row" style={{ marginTop: 18 }}>
+      <div className="action-line" style={{ marginTop: 18 }}>
         <button
           type="button"
-          className="btn btn-primary btn-sm"
+          className="pill pill-mint pill-small"
           disabled={disabled || !changed}
           onClick={() => {
             const calls: { functionName: string; args: readonly unknown[] }[] = [];
@@ -242,7 +242,7 @@ function ApprovalsPanel({ vault, disabled, run, send }: { vault: VaultView; disa
         {changed && !disabled && (
           <button
             type="button"
-            className="btn btn-ghost btn-sm"
+            className="pill pill-quiet pill-small"
             onClick={() => {
               setMarkets(new Set(initialMarkets));
               setGpus(new Set(initialGpus));
@@ -269,32 +269,32 @@ function DestinationsPanel({ vault, disabled, run, send }: { vault: VaultView; d
   const hours = vault.policy.destination_delay_hours;
 
   return (
-    <section className="panel" aria-labelledby="dest-h">
+    <section className="slab" aria-labelledby="dest-h">
       <h2 id="dest-h">Payment addresses</h2>
-      <p className="help">
+      <p className="slab-help">
         Agents can only pay these addresses, each for one marketplace. A new address can be paid {hours > 0 ? `${hours} hours` : "immediately"} after you add it.
         Check every address with the marketplace before adding it.
       </p>
       {vault.destinations.length === 0 ? (
-        <p className="empty">
+        <p className="nothing-yet">
           <strong>No payment addresses yet.</strong>
           Add the address each marketplace pays to. The docs explain where to find them.
         </p>
       ) : (
-        <ul className="list">
+        <ul className="roster">
           {vault.destinations.map((d) => (
             <li key={d.address}>
               <div style={{ minWidth: 0 }}>
-                <a className="addr" href={addressUrl(d.address)} target="_blank" rel="noopener">
+                <a className="hexaddr" href={addressUrl(d.address)} target="_blank" rel="noopener">
                   {d.address}
                 </a>
-                <div className="meta">
+                <div className="roster-meta">
                   {MARKET_NAMES[d.marketplace] ?? "Unknown marketplace"},{" "}
                   {d.active ? "can be paid" : `can be paid from ${new Date(d.active_from).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })}`}
                 </div>
               </div>
               {!disabled && (
-                <button type="button" className="btn btn-ghost btn-sm" onClick={() => void run("Remove the address", () => send([{ functionName: "removeDestination", args: [d.address as Address] }]))}>
+                <button type="button" className="pill pill-quiet pill-small" onClick={() => void run("Remove the address", () => send([{ functionName: "removeDestination", args: [d.address as Address] }]))}>
                   Remove
                 </button>
               )}
@@ -304,7 +304,7 @@ function DestinationsPanel({ vault, disabled, run, send }: { vault: VaultView; d
       )}
       {!disabled && (
         <form
-          className="form"
+          className="entry-form"
           onSubmit={async (e) => {
             e.preventDefault();
             setTouched(true);
@@ -327,11 +327,11 @@ function DestinationsPanel({ vault, disabled, run, send }: { vault: VaultView; d
             }
           }}
         >
-          <div className="form-row">
+          <div className="entry-pair">
             <TextField label="Address" value={address} onChange={setAddress} placeholder="0x..." error={touched ? err : null} />
-            <div className="field">
+            <div className="entry">
               <label htmlFor="dest-market">Marketplace</label>
-              <select id="dest-market" className="input" value={market} onChange={(e) => setMarket(e.target.value as MarketplaceSlug)}>
+              <select id="dest-market" className="entry-box" value={market} onChange={(e) => setMarket(e.target.value as MarketplaceSlug)}>
                 {MARKETS.map((k) => (
                   <option key={k} value={k}>
                     {MARKET_NAMES[k]}
@@ -341,13 +341,13 @@ function DestinationsPanel({ vault, disabled, run, send }: { vault: VaultView; d
             </div>
           </div>
           {firstSetup && hours > 0 && (
-            <label className="check">
+            <label className="tickbox">
               <input type="checkbox" checked={skipWait} onChange={(e) => setSkipWait(e.target.checked)} />
               <span>Make it payable now. Offered only before the vault&apos;s first job, while you are setting it up.</span>
             </label>
           )}
-          <div className="actions-row">
-            <button type="submit" className="btn btn-primary btn-sm">
+          <div className="action-line">
+            <button type="submit" className="pill pill-mint pill-small">
               Add address
             </button>
           </div>
@@ -355,19 +355,19 @@ function DestinationsPanel({ vault, disabled, run, send }: { vault: VaultView; d
       )}
       {!disabled && (
         <form
-          className="form"
-          style={{ borderTop: "1px solid var(--ink-3)", paddingTop: 18, marginTop: 22 }}
+          className="entry-form"
+          style={{ borderTop: "1px solid var(--raise-2)", paddingTop: 18, marginTop: 22 }}
           onSubmit={async (e) => {
             e.preventDefault();
             if (delayErr) return;
             await run("Change the waiting period", () => send([{ functionName: "setDestinationDelay", args: [BigInt(Number(delay) * 3600)] }]));
           }}
         >
-          <div className="form-row">
+          <div className="entry-pair">
             <MoneyField label="Waiting period for new addresses" unit="hours" inputMode="numeric" value={delay} onChange={setDelay} error={delayErr} hint="Applies to addresses added after you change it. 24 is a good default." />
           </div>
-          <div className="actions-row">
-            <button type="submit" className="btn btn-ghost btn-sm" disabled={!!delayErr || Number(delay) === hours}>
+          <div className="action-line">
+            <button type="submit" className="pill pill-quiet pill-small" disabled={!!delayErr || Number(delay) === hours}>
               Save waiting period
             </button>
           </div>
@@ -403,12 +403,12 @@ function FundsPanel({
 
   if (disabled) return null;
   return (
-    <section className="panel" aria-labelledby="funds-h">
+    <section className="slab" aria-labelledby="funds-h">
       <h2 id="funds-h">Deposit and withdraw</h2>
-      <p className="help">Deposits come from your connected wallet. You can always withdraw what is not committed to an open job, even while frozen.</p>
-      <div className="form-row" style={{ marginTop: 18, alignItems: "start" }}>
+      <p className="slab-help">Deposits come from your connected wallet. You can always withdraw what is not committed to an open job, even while frozen.</p>
+      <div className="entry-pair" style={{ marginTop: 18, alignItems: "start" }}>
         <form
-          className="form"
+          className="entry-form"
           style={{ marginTop: 0 }}
           onSubmit={async (e) => {
             e.preventDefault();
@@ -422,19 +422,19 @@ function FundsPanel({
           }}
         >
           <MoneyField label="Deposit" value={inAmount} onChange={setIn} error={touchedIn ? inErr : null} hint={walletBalance !== null ? `${money(walletBalance)} USDG in your wallet` : "Reading your wallet balance"} />
-          <div className="actions-row">
-            <button type="submit" className="btn btn-primary btn-sm">
+          <div className="action-line">
+            <button type="submit" className="pill pill-mint pill-small">
               Deposit
             </button>
             {walletBalance !== null && Number(walletBalance) > 0 && (
-              <button type="button" className="btn btn-ghost btn-sm" onClick={() => setIn(walletBalance)}>
+              <button type="button" className="pill pill-quiet pill-small" onClick={() => setIn(walletBalance)}>
                 Use all
               </button>
             )}
           </div>
         </form>
         <form
-          className="form"
+          className="entry-form"
           style={{ marginTop: 0 }}
           onSubmit={async (e) => {
             e.preventDefault();
@@ -448,12 +448,12 @@ function FundsPanel({
           }}
         >
           <MoneyField label="Withdraw to your wallet" value={outAmount} onChange={setOut} error={touchedOut ? outErr : null} hint={`${money(vault.available_usdg)} USDG available`} />
-          <div className="actions-row">
-            <button type="submit" className="btn btn-sm">
+          <div className="action-line">
+            <button type="submit" className="pill pill-small">
               Withdraw
             </button>
             {Number(vault.available_usdg) > 0 && (
-              <button type="button" className="btn btn-ghost btn-sm" onClick={() => setOut(vault.available_usdg)}>
+              <button type="button" className="pill pill-quiet pill-small" onClick={() => setOut(vault.available_usdg)}>
                 Use all
               </button>
             )}

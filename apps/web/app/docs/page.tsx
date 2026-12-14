@@ -38,8 +38,8 @@ export default function Docs() {
   return (
     <>
       <SiteHeader />
-      <main id="main" className="wrap doc">
-        <nav className="doc-nav" aria-label="On this page">
+      <main id="main" className="frame handbook">
+        <nav className="handbook-index" aria-label="On this page">
           <ol>
             {SECTIONS.map(([id, label]) => (
               <li key={id}>
@@ -49,9 +49,9 @@ export default function Docs() {
           </ol>
         </nav>
 
-        <article className="doc-body">
+        <article className="handbook-text">
           <h1>Meterra docs</h1>
-          <p className="updated">For version 0.1, the public preview.</p>
+          <p className="handbook-date">For version 0.1, the public preview.</p>
 
           <h2 id="overview">Overview</h2>
           <p>
@@ -105,7 +105,7 @@ export default function Docs() {
               payments at once; closing jobs and withdrawing keep working.
             </li>
           </ol>
-          <div className="callout">
+          <div className="aside-note">
             <p style={{ marginTop: 0 }}>
               <strong>Where payment addresses come from.</strong> TensorGrid&apos;s is the credit deposit address on its account
               page, also shown by <code>npx -y meterra doctor</code> once a TensorGrid key is set. Latens names its treasury address
@@ -121,7 +121,7 @@ export default function Docs() {
             <li>Send it a little ETH on Robinhood Chain; it pays network fees for the agent&apos;s vault calls.</li>
             <li>Add its address to your vault from the dashboard with an allowance.</li>
           </ul>
-          <div className="table-wrap">
+          <div className="handbook-scroll">
             <table>
               <thead>
                 <tr>
@@ -186,7 +186,7 @@ export default function Docs() {
 
           <h2 id="tools">The seven tools</h2>
           <p>Every amount is a USDG decimal string, such as <code>&quot;2.5&quot;</code>. Errors come back with a stable <code>code</code> and a <code>hint</code> saying what to do next.</p>
-          <div className="table-wrap">
+          <div className="handbook-scroll">
             <table>
               <thead>
                 <tr>
@@ -226,7 +226,7 @@ export default function Docs() {
             runs one with a JSON body of its inputs. The MCP server and the API share one service, so they enforce identical rules.
           </p>
           <p>This site also serves a hosted, read-only API. It never moves money, since that needs the agent&apos;s key:</p>
-          <div className="table-wrap">
+          <div className="handbook-scroll">
             <table>
               <tbody>
                 <tr>
@@ -286,7 +286,7 @@ export default function Docs() {
             &quot;Per-job compute&quot; GPU entry. The vault pays the exact job price to the payer wallet, which pays idlex
             immediately. GPU bookings are not supported through a vault yet.
           </p>
-          <div className="callout">
+          <div className="aside-note">
             <p style={{ marginTop: 0 }}>
               A payer wallet holds money outside the vault for a moment, so the vault&apos;s limits still bound each transfer to it,
               but anyone with that wallet&apos;s key could spend what is in it. Keep it empty between jobs; Meterra only sends it the

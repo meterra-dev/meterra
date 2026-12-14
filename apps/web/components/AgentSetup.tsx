@@ -11,7 +11,7 @@ export function CopyButton({ text, label = "Copy" }: { text: string; label?: str
   return (
     <button
       type="button"
-      className="copy"
+      className="copy-button"
       onClick={async () => {
         try {
           await navigator.clipboard.writeText(text);
@@ -36,14 +36,14 @@ export function AgentSetup({ vault }: { vault?: string }) {
 
   return (
     <div>
-      <div className="tabs" role="tablist" aria-label="Agent framework">
+      <div className="frameworks" role="tablist" aria-label="Agent framework">
         {SETUPS.map((s) => (
           <button
             key={s.id}
             id={`${base}-${s.id}`}
             type="button"
             role="tab"
-            className="tab"
+            className="framework"
             aria-selected={s.id === active}
             aria-controls={`${base}-panel`}
             tabIndex={s.id === active ? 0 : -1}
@@ -61,13 +61,13 @@ export function AgentSetup({ vault }: { vault?: string }) {
         ))}
       </div>
       <div id={`${base}-panel`} role="tabpanel" aria-labelledby={`${base}-${active}`}>
-        <div className="code-block">
+        <div className="snippet">
           <pre>
             <code>{code}</code>
           </pre>
           <CopyButton text={code} />
         </div>
-        <p className="code-note">{setup.note}</p>
+        <p className="snippet-note">{setup.note}</p>
       </div>
     </div>
   );

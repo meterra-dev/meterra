@@ -19,35 +19,35 @@ export function Agents({ vault, isOwner, run, send }: { vault: VaultView; isOwne
   const existing = vault.agents.find((a) => a.address.toLowerCase() === address.toLowerCase());
 
   return (
-    <div className="stack" style={{ marginTop: 24 }}>
-      <section className="panel" aria-labelledby="agents-h">
+    <div className="pile" style={{ marginTop: 24 }}>
+      <section className="slab" aria-labelledby="agents-h">
         <h2 id="agents-h">Agents</h2>
-        <p className="help">
+        <p className="slab-help">
           An agent&apos;s allowance is the most it may commit in total. Unused amounts return to it when jobs close, so it only
           shrinks by what was actually paid. Agents never hold the vault&apos;s money.
         </p>
         {vault.agents.length === 0 ? (
-          <p className="empty">
+          <p className="nothing-yet">
             <strong>No agents yet.</strong>
             Create a new wallet for your agent, send it a little ETH for network fees, and add its address below.
           </p>
         ) : (
-          <ul className="list">
+          <ul className="roster">
             {vault.agents.map((a) => (
               <li key={a.address}>
                 <div style={{ minWidth: 0 }}>
-                  <a className="addr" href={addressUrl(a.address)} target="_blank" rel="noopener">
+                  <a className="hexaddr" href={addressUrl(a.address)} target="_blank" rel="noopener">
                     {a.address}
                   </a>
-                  <div className="meta">
+                  <div className="roster-meta">
                     {a.active ? "Active" : "Turned off"}, {money(a.allowance_usdg)} USDG allowance left, {a.open_jobs} open {a.open_jobs === 1 ? "job" : "jobs"}
                   </div>
                 </div>
                 {isOwner && editing !== a.address && (
-                  <div className="actions-row">
+                  <div className="action-line">
                     <button
                       type="button"
-                      className="btn btn-ghost btn-sm"
+                      className="pill pill-quiet pill-small"
                       onClick={() => {
                         setEditing(a.address);
                         setEditValue(a.allowance_usdg);
@@ -57,7 +57,7 @@ export function Agents({ vault, isOwner, run, send }: { vault: VaultView; isOwne
                     </button>
                     <button
                       type="button"
-                      className={a.active ? "btn btn-danger btn-sm" : "btn btn-sm"}
+                      className={a.active ? "pill pill-alert pill-small" : "pill pill-small"}
                       onClick={() =>
                         void run(a.active ? "Turn the agent off" : "Turn the agent on", () =>
                           send([{ functionName: "setAgent", args: [a.address as Address, !a.active, parseUnits(a.allowance_usdg, 6)] }]),
@@ -70,7 +70,7 @@ export function Agents({ vault, isOwner, run, send }: { vault: VaultView; isOwne
                 )}
                 {isOwner && editing === a.address && (
                   <form
-                    className="actions-row"
+                    className="action-line"
                     style={{ width: "100%" }}
                     onSubmit={async (e) => {
                       e.preventDefault();
@@ -84,10 +84,10 @@ export function Agents({ vault, isOwner, run, send }: { vault: VaultView; isOwne
                     <div style={{ flex: "1 1 220px" }}>
                       <MoneyField label="New allowance" value={editValue} onChange={setEditValue} error={amountError(editValue, { allowZero: true })} />
                     </div>
-                    <button type="submit" className="btn btn-primary btn-sm" style={{ alignSelf: "end" }}>
+                    <button type="submit" className="pill pill-mint pill-small" style={{ alignSelf: "end" }}>
                       Save
                     </button>
-                    <button type="button" className="btn btn-ghost btn-sm" style={{ alignSelf: "end" }} onClick={() => setEditing(null)}>
+                    <button type="button" className="pill pill-quiet pill-small" style={{ alignSelf: "end" }} onClick={() => setEditing(null)}>
                       Cancel
                     </button>
                   </form>
@@ -99,7 +99,7 @@ export function Agents({ vault, isOwner, run, send }: { vault: VaultView; isOwne
 
         {isOwner && (
           <form
-            className="form"
+            className="entry-form"
             onSubmit={async (e) => {
               e.preventDefault();
               setTouched(true);
@@ -115,7 +115,7 @@ export function Agents({ vault, isOwner, run, send }: { vault: VaultView; isOwne
             }}
           >
             <h3>Add an agent</h3>
-            <div className="form-row">
+            <div className="entry-pair">
               <TextField
                 label="Agent address"
                 value={address}
@@ -126,8 +126,8 @@ export function Agents({ vault, isOwner, run, send }: { vault: VaultView; isOwne
               />
               <MoneyField label="Allowance" value={allowance} onChange={setAllowance} error={touched ? allowErr : null} hint="The most it may commit in total" />
             </div>
-            <div className="actions-row">
-              <button type="submit" className="btn btn-primary btn-sm">
+            <div className="action-line">
+              <button type="submit" className="pill pill-mint pill-small">
                 Add agent
               </button>
             </div>
@@ -135,9 +135,9 @@ export function Agents({ vault, isOwner, run, send }: { vault: VaultView; isOwne
         )}
       </section>
 
-      <section className="panel" aria-labelledby="connect-h">
+      <section className="slab" aria-labelledby="connect-h">
         <h2 id="connect-h">Connect the agent</h2>
-        <p className="help">
+        <p className="slab-help">
           Run Meterra next to the agent with its own key. This vault&apos;s address is already filled in; replace the key
           placeholder on the agent&apos;s machine only.
         </p>

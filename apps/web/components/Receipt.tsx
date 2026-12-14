@@ -131,7 +131,7 @@ export function Receipt() {
             if (line.kind === "rule") return <li key={i} className={`rule${cls}`} />;
             if (line.kind === "run")
               return (
-                <li key={i} className={`row${running ? " live" : ""}${cls}`}>
+                <li key={i} className={`receipt-row${running ? " live" : ""}${cls}`}>
                   <span>{running ? "Running" : "Ran"}</span>
                   <span>
                     {clock(ran)}
@@ -142,7 +142,7 @@ export function Receipt() {
                 </li>
               );
             return (
-              <li key={i} className={`row${line.strong ? " strong" : ""}${cls}`}>
+              <li key={i} className={`receipt-row${line.strong ? " strong" : ""}${cls}`}>
                 <span>{line.label}</span>
                 <span>{line.value}</span>
               </li>
@@ -150,7 +150,7 @@ export function Receipt() {
           })}
         </ol>
       </div>
-      <button type="button" className="text-link reprint" onClick={print} style={{ visibility: done ? "visible" : "hidden" }}>
+      <button type="button" className="go-link reprint" onClick={print} style={{ visibility: done ? "visible" : "hidden" }}>
         Print it again
       </button>
     </div>

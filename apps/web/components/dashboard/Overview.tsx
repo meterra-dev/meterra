@@ -5,12 +5,12 @@ import { MARKET_NAMES, duration, money, type JobView, type Runner, type VaultVie
 function Gauge({ label, used, total, text, hot }: { label: string; used: number; total: number; text: string; hot?: boolean }) {
   const pct = total > 0 ? Math.min(100, Math.max(0, (used / total) * 100)) : 0;
   return (
-    <div className="gauge-row">
-      <div className="labels">
+    <div className="usage-row">
+      <div className="usage-labels">
         <span>{label}</span>
         <span>{text}</span>
       </div>
-      <div className={hot && pct >= 80 ? "bar hot" : "bar"} role="meter" aria-label={label} aria-valuemin={0} aria-valuemax={total} aria-valuenow={used}>
+      <div className={hot && pct >= 80 ? "meter-bar over" : "meter-bar"} role="meter" aria-label={label} aria-valuemin={0} aria-valuemax={total} aria-valuenow={used}>
         <span style={{ width: `${pct}%` }} />
       </div>
     </div>
@@ -40,10 +40,10 @@ export function Overview({
   return (
     <>
       {vault.frozen && (
-        <div className="frozen-banner" role="status">
+        <div className="freeze-notice" role="status">
           <span>Spending is frozen. Agents cannot open jobs or pay until you unfreeze.</span>
           {isOwner && (
-            <button type="button" className="btn btn-sm" onClick={() => void run("Unfreeze the vault", () => onFreeze(false))}>
+            <button type="button" className="pill pill-small" onClick={() => void run("Unfreeze the vault", () => onFreeze(false))}>
               Unfreeze
             </button>
           )}
@@ -51,41 +51,41 @@ export function Overview({
       )}
 
       {unset && isOwner && (
-        <div className="panel" style={{ marginTop: 20 }}>
+        <div className="slab" style={{ marginTop: 20 }}>
           <h2>Finish setting up</h2>
-          <p className="help">
+          <p className="slab-help">
             This vault has no limits yet, so no agent can spend. Set limits, approve marketplaces and payment addresses, then add
             an agent.
           </p>
-          <div className="actions-row" style={{ marginTop: 16 }}>
-            <button type="button" className="btn btn-primary btn-sm" onClick={() => onTab("controls")}>
+          <div className="action-line" style={{ marginTop: 16 }}>
+            <button type="button" className="pill pill-mint pill-small" onClick={() => onTab("controls")}>
               Set limits
             </button>
-            <button type="button" className="btn btn-sm" onClick={() => onTab("agents")}>
+            <button type="button" className="pill pill-small" onClick={() => onTab("agents")}>
               Add an agent
             </button>
           </div>
         </div>
       )}
 
-      <div className="grid-2">
-        <div className="panel">
-          <div className="panel-head">
+      <div className="twin">
+        <div className="slab">
+          <div className="slab-head">
             <h2>Available to spend</h2>
             {isOwner && !vault.frozen && (
-              <button type="button" className="btn btn-danger btn-sm" onClick={() => void run("Freeze the vault", () => onFreeze(true))}>
+              <button type="button" className="pill pill-alert pill-small" onClick={() => void run("Freeze the vault", () => onFreeze(true))}>
                 Freeze spending
               </button>
             )}
           </div>
-          <p className="big-figure num">
+          <p className="headline-figure tnum">
             {money(vault.available_usdg)}
             <small>USDG</small>
           </p>
-          <p className="muted" style={{ marginTop: 10, fontSize: 15 }}>
+          <p className="dim" style={{ marginTop: 10, fontSize: 15 }}>
             {money(vault.balance_usdg)} USDG in the vault, {money(vault.committed_usdg)} committed to open jobs
           </p>
-          <div className="gauges">
+          <div className="usage">
             <Gauge
               label="Committed today"
               used={spentToday}
@@ -102,9 +102,9 @@ export function Overview({
           </div>
         </div>
 
-        <div className="panel">
+        <div className="slab">
           <h2>Limits</h2>
-          <dl className="list" style={{ margin: "14px 0 0" }}>
+          <dl className="roster" style={{ margin: "14px 0 0" }}>
             {[
               ["Highest hourly price", `${money(vault.policy.max_hourly_usdg)} USDG`],
               ["Most per job", `${money(vault.policy.max_per_job_usdg)} USDG`],
@@ -112,49 +112,49 @@ export function Overview({
               ["Marketplaces", vault.approved_marketplaces.map((m) => MARKET_NAMES[m] ?? m).join(", ") || "None approved"],
               ["GPUs", vault.approved_gpus.map((g) => (g === "JOB" ? "Per-job compute" : g)).join(", ") || "None approved"],
             ].map(([k, v]) => (
-              <div key={k} style={{ display: "flex", justifyContent: "space-between", gap: 16, padding: "11px 0", borderBottom: "1px solid var(--ink-3)" }}>
-                <dt className="muted">{k}</dt>
+              <div key={k} style={{ display: "flex", justifyContent: "space-between", gap: 16, padding: "11px 0", borderBottom: "1px solid var(--raise-2)" }}>
+                <dt className="dim">{k}</dt>
                 <dd style={{ margin: 0, textAlign: "right", fontWeight: 600 }}>{v}</dd>
               </div>
             ))}
           </dl>
           {isOwner && (
-            <button type="button" className="btn btn-ghost btn-sm" style={{ marginTop: 16 }} onClick={() => onTab("controls")}>
+            <button type="button" className="pill pill-quiet pill-small" style={{ marginTop: 16 }} onClick={() => onTab("controls")}>
               Change limits
             </button>
           )}
         </div>
       </div>
 
-      <div className="panel" style={{ marginTop: 16 }}>
-        <div className="panel-head">
+      <div className="slab" style={{ marginTop: 16 }}>
+        <div className="slab-head">
           <h2>Running now</h2>
-          <button type="button" className="btn btn-ghost btn-sm" onClick={() => onTab("activity")}>
+          <button type="button" className="pill pill-quiet pill-small" onClick={() => onTab("activity")}>
             All activity
           </button>
         </div>
         {jobs === null ? (
-          <div className="job-cards" aria-busy="true">
+          <div className="job-tickets" aria-busy="true">
             {[0, 1].map((i) => (
-              <div key={i} className="job-card" style={{ background: "var(--ink-3)" }}>
-                <div className="skeleton" style={{ height: 14, width: "40%" }} />
-                <div className="skeleton" style={{ height: 30, width: "60%" }} />
+              <div key={i} className="job-ticket" style={{ background: "var(--raise-2)" }}>
+                <div className="shimmer" style={{ height: 14, width: "40%" }} />
+                <div className="shimmer" style={{ height: 30, width: "60%" }} />
               </div>
             ))}
           </div>
         ) : open.length === 0 ? (
-          <p className="empty">
+          <p className="nothing-yet">
             <strong>No jobs are open.</strong>
             When an agent rents a GPU or runs a job, it shows here with what it has committed and paid.
           </p>
         ) : (
-          <div className="job-cards">
+          <div className="job-tickets">
             {open.map((j) => (
-              <article key={j.job_id} className="job-card">
-                <span className="market">
+              <article key={j.job_id} className="job-ticket">
+                <span className="ticket-market">
                   {MARKET_NAMES[j.marketplace] ?? "Unknown marketplace"}, job {j.job_id}
                 </span>
-                <span className="gpu">{j.gpu === "JOB" ? "Per-job" : j.gpu}</span>
+                <span className="ticket-gpu">{j.gpu === "JOB" ? "Per-job" : j.gpu}</span>
                 <dl>
                   <dt>Committed</dt>
                   <dd>{money(j.committed_usdg)} USDG</dd>

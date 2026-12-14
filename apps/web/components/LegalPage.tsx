@@ -6,8 +6,8 @@ export function LegalPage({ title, sections }: { title: string; sections: { id: 
   return (
     <>
       <SiteHeader />
-      <main id="main" className="wrap doc">
-        <nav className="doc-nav" aria-label="On this page">
+      <main id="main" className="frame handbook">
+        <nav className="handbook-index" aria-label="On this page">
           <ol>
             {sections.map((s) => (
               <li key={s.id}>
@@ -16,9 +16,9 @@ export function LegalPage({ title, sections }: { title: string; sections: { id: 
             ))}
           </ol>
         </nav>
-        <article className="doc-body">
+        <article className="handbook-text">
           <h1>{title}</h1>
-          <p className="updated">Last updated {SITE.legalUpdated}</p>
+          <p className="handbook-date">Last updated {SITE.legalUpdated}</p>
           {sections.map((s) => (
             <section key={s.id}>
               <h2 id={s.id}>{s.heading}</h2>

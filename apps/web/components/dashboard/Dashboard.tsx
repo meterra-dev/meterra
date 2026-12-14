@@ -237,14 +237,14 @@ export function Dashboard({ factory }: { factory: Address | null }) {
   const lookupErr = addressError(lookup);
 
   return (
-    <div className="app">
-      <header className="app-bar">
-        <div className="wrap">
-          <div className="left">
-            <Link href="/" className="logo-link" aria-label="Meterra home">
+    <div className="console">
+      <header className="console-bar">
+        <div className="frame">
+          <div className="console-bar-start">
+            <Link href="/" className="home-mark" aria-label="Meterra home">
               <img className="logo-full" src="/logo.svg" alt="Meterra" width={154} height={28} />
             </Link>
-            <span className="net">
+            <span className="network">
               <span className="swatch" aria-hidden="true" />
               <span className="net-name">{CHAIN.name}</span>
             </span>
@@ -252,7 +252,7 @@ export function Dashboard({ factory }: { factory: Address | null }) {
           {account ? (
             <button
               type="button"
-              className="wallet-chip"
+              className="wallet-pill"
               title="Disconnect this wallet from the dashboard"
               aria-label={`Disconnect wallet ${account}`}
               onClick={() => {
@@ -260,44 +260,44 @@ export function Dashboard({ factory }: { factory: Address | null }) {
                 setOwnedVaults(null);
               }}
             >
-              <span className="addr">{shortAddress(account)}</span>
-              <span className="muted hide-sm" style={{ fontSize: 13 }}>
+              <span className="hexaddr">{shortAddress(account)}</span>
+              <span className="dim wide-only" style={{ fontSize: 13 }}>
                 Disconnect
               </span>
             </button>
           ) : (
-            <button type="button" className="btn btn-primary btn-sm" onClick={() => void connect()} disabled={connecting}>
+            <button type="button" className="pill pill-mint pill-small" onClick={() => void connect()} disabled={connecting}>
               {connecting ? "Connecting..." : "Connect wallet"}
             </button>
           )}
         </div>
       </header>
 
-      <main id="main" className="wrap app-main">
+      <main id="main" className="frame console-body">
         {!vaultAddress && (
-          <div className="center-panel">
+          <div className="welcome">
             {!account ? (
               <>
                 <h1>Open your vault</h1>
-                <p className="lead">Connect the wallet that owns your vault to fund it, set its limits and add agents.</p>
-                <div className="actions-row" style={{ marginTop: 24 }}>
-                  <button type="button" className="btn btn-primary" onClick={() => void connect()} disabled={connecting}>
+                <p className="welcome-line">Connect the wallet that owns your vault to fund it, set its limits and add agents.</p>
+                <div className="action-line" style={{ marginTop: 24 }}>
+                  <button type="button" className="pill pill-mint" onClick={() => void connect()} disabled={connecting}>
                     {connecting ? "Connecting..." : "Connect wallet"}
                   </button>
-                  <Link href="/docs#vault" className="btn">
+                  <Link href="/docs#vault" className="pill">
                     How vaults work
                   </Link>
                 </div>
               </>
             ) : ownedVaults === null ? (
               <div aria-busy="true">
-                <div className="skeleton" style={{ height: 44, width: "70%" }} />
-                <div className="skeleton" style={{ height: 18, width: "90%", marginTop: 16 }} />
+                <div className="shimmer" style={{ height: 44, width: "70%" }} />
+                <div className="shimmer" style={{ height: 18, width: "90%", marginTop: 16 }} />
               </div>
             ) : !factory ? (
               <>
                 <h1>Vault creation is not open yet</h1>
-                <p className="lead">
+                <p className="welcome-line">
                   The Meterra contracts are not deployed on {CHAIN.name} yet, so new vaults cannot be created. You can still open
                   any existing vault by its address below.
                 </p>
@@ -305,14 +305,14 @@ export function Dashboard({ factory }: { factory: Address | null }) {
             ) : ownedVaults.length === 0 ? (
               <>
                 <h1>Create your vault</h1>
-                <p className="lead">
+                <p className="welcome-line">
                   Your vault is a contract on {CHAIN.name} that only this wallet controls. Creating it costs a small network fee in
                   ETH. You will set limits and add agents next.
                 </p>
-                <div className="actions-row" style={{ marginTop: 24 }}>
+                <div className="action-line" style={{ marginTop: 24 }}>
                   <button
                     type="button"
-                    className="btn btn-primary"
+                    className="pill pill-mint"
                     onClick={async () => {
                       const ok = await run("Create the vault", createVault);
                       if (ok) await afterCreate();
@@ -325,11 +325,11 @@ export function Dashboard({ factory }: { factory: Address | null }) {
             ) : (
               <>
                 <h1>Your vaults</h1>
-                <ul className="list">
+                <ul className="roster">
                   {ownedVaults.map((v) => (
                     <li key={v}>
-                      <span className="addr">{v}</span>
-                      <button type="button" className="btn btn-sm" onClick={() => selectVault(v)}>
+                      <span className="hexaddr">{v}</span>
+                      <button type="button" className="pill pill-small" onClick={() => selectVault(v)}>
                         Open
                       </button>
                     </li>
@@ -338,14 +338,14 @@ export function Dashboard({ factory }: { factory: Address | null }) {
               </>
             )}
             {connectError && (
-              <p className="field-error" role="alert" style={{ marginTop: 16, fontSize: 15 }}>
+              <p className="entry-error" role="alert" style={{ marginTop: 16, fontSize: 15 }}>
                 {connectError}
               </p>
             )}
 
-            <p className="divider-text">or view any vault</p>
+            <p className="or-line">or view any vault</p>
             <form
-              className="form"
+              className="entry-form"
               onSubmit={(e) => {
                 e.preventDefault();
                 setLookupTouched(true);
@@ -356,8 +356,8 @@ export function Dashboard({ factory }: { factory: Address | null }) {
               }}
             >
               <TextField label="Vault address" value={lookup} onChange={setLookup} placeholder="0x..." error={lookupTouched ? lookupErr : null} hint="Anyone can read a vault; only its owner can change it." />
-              <div className="actions-row">
-                <button type="submit" className="btn btn-sm">
+              <div className="action-line">
+                <button type="submit" className="pill pill-small">
                   View vault
                 </button>
               </div>
@@ -369,24 +369,24 @@ export function Dashboard({ factory }: { factory: Address | null }) {
           <>
             <div>
               <h1>{isOwner ? "Your vault" : "Vault"}</h1>
-              <div className="vault-line">
-                <span className="addr">{vaultAddress}</span>
+              <div className="vault-id">
+                <span className="hexaddr">{vaultAddress}</span>
                 {vault && !isOwner && <span>Owned by {shortAddress(vault.owner)}. {account ? "You are not the owner, so this is read only." : "Connect the owner wallet to make changes."}</span>}
-                <button type="button" className="btn btn-ghost btn-sm" onClick={() => selectVault(null)}>
+                <button type="button" className="pill pill-quiet pill-small" onClick={() => selectVault(null)}>
                   Switch vault
                 </button>
               </div>
             </div>
 
             {vaultError && (
-              <div className="panel" style={{ marginTop: 24 }} role="alert">
+              <div className="slab" style={{ marginTop: 24 }} role="alert">
                 <h2>Could not open this vault</h2>
-                <p className="help">{vaultError}</p>
-                <div className="actions-row" style={{ marginTop: 16 }}>
-                  <button type="button" className="btn btn-sm" onClick={() => void loadVault(vaultAddress)}>
+                <p className="slab-help">{vaultError}</p>
+                <div className="action-line" style={{ marginTop: 16 }}>
+                  <button type="button" className="pill pill-small" onClick={() => void loadVault(vaultAddress)}>
                     Try again
                   </button>
-                  <button type="button" className="btn btn-ghost btn-sm" onClick={() => selectVault(null)}>
+                  <button type="button" className="pill pill-quiet pill-small" onClick={() => selectVault(null)}>
                     Choose another vault
                   </button>
                 </div>
@@ -394,17 +394,17 @@ export function Dashboard({ factory }: { factory: Address | null }) {
             )}
 
             {!vaultError && !vault && (
-              <div className="grid-2" aria-busy="true">
-                <div className="panel">
-                  <div className="skeleton" style={{ height: 22, width: "40%" }} />
-                  <div className="skeleton" style={{ height: 64, width: "70%", marginTop: 18 }} />
-                  <div className="skeleton" style={{ height: 10, marginTop: 28 }} />
-                  <div className="skeleton" style={{ height: 10, marginTop: 22 }} />
+              <div className="twin" aria-busy="true">
+                <div className="slab">
+                  <div className="shimmer" style={{ height: 22, width: "40%" }} />
+                  <div className="shimmer" style={{ height: 64, width: "70%", marginTop: 18 }} />
+                  <div className="shimmer" style={{ height: 10, marginTop: 28 }} />
+                  <div className="shimmer" style={{ height: 10, marginTop: 22 }} />
                 </div>
-                <div className="panel">
-                  <div className="skeleton" style={{ height: 22, width: "30%" }} />
+                <div className="slab">
+                  <div className="shimmer" style={{ height: 22, width: "30%" }} />
                   {[0, 1, 2, 3].map((i) => (
-                    <div key={i} className="skeleton" style={{ height: 18, marginTop: 18 }} />
+                    <div key={i} className="shimmer" style={{ height: 18, marginTop: 18 }} />
                   ))}
                 </div>
               </div>
@@ -412,9 +412,9 @@ export function Dashboard({ factory }: { factory: Address | null }) {
 
             {vault && (
               <>
-                <nav className="section-tabs" aria-label="Vault sections">
+                <nav className="console-sections" aria-label="Vault sections">
                   {TABS.map((t) => (
-                    <button key={t.id} type="button" className="chip" aria-pressed={tab === t.id} onClick={() => setTab(t.id)}>
+                    <button key={t.id} type="button" className="pick" aria-pressed={tab === t.id} onClick={() => setTab(t.id)}>
                       {t.label}
                     </button>
                   ))}
@@ -434,7 +434,7 @@ export function Dashboard({ factory }: { factory: Address | null }) {
                 )}
                 {tab === "controls" && <Controls vault={vault} isOwner={isOwner} account={account} run={run} send={send} deposit={deposit} walletBalance={walletUsdg} />}
                 {tab === "agents" && <Agents vault={vault} isOwner={isOwner} run={run} send={send} />}
-                <nav className="bottom-nav" aria-label="Vault sections">
+                <nav className="thumb-nav" aria-label="Vault sections">
                   {TABS.map((t) => (
                     <button key={t.id} type="button" aria-current={tab === t.id ? "page" : undefined} onClick={() => setTab(t.id)}>
                       <TabIcon id={t.id} />
@@ -449,7 +449,7 @@ export function Dashboard({ factory }: { factory: Address | null }) {
       </main>
 
       {toast && (
-        <div className={toast.kind === "error" ? "toast error" : "toast"} role={toast.kind === "error" ? "alert" : "status"} aria-live="polite">
+        <div className={toast.kind === "error" ? "tx-toast is-error" : "tx-toast"} role={toast.kind === "error" ? "alert" : "status"} aria-live="polite">
           <span>
             {toast.text}{" "}
             {toast.hash && (
