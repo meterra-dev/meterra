@@ -25,7 +25,7 @@ export async function GET(request: Request) {
       maxHourlyUsdg: parseUsdg(q.get("max_hourly_usdg") ?? undefined, "max_hourly_usdg"),
       minVramGb: intParam("min_vram_gb", 1, 2048),
       gpuCount: intParam("gpu_count", 1, 64),
-      durationMinutes: intParam("duration_minutes", 1, 10_080),
+      durationMinutes: intParam("duration_minutes", 1, 43_200),
       limit: intParam("limit", 1, 50),
       rentableOnly: q.get("rentable_only") === "true",
       marketplaces: markets as MarketplaceSlug[] | undefined,

@@ -14,8 +14,8 @@ export const metadata: Metadata = { alternates: { canonical: "/" } };
 const LIMITS: { label: string; value: string; unit: string }[] = [
   { label: "Highest price", value: "4.00", unit: "USDG per GPU hour" },
   { label: "Per job", value: "50.00", unit: "USDG" },
-  { label: "Per day", value: "120.00", unit: "USDG" },
-  { label: "At once", value: "3", unit: "jobs" },
+  { label: "Per day", value: "100.00", unit: "USDG, resets at your midnight" },
+  { label: "At once", value: "3", unit: "jobs per agent" },
   { label: "Agent allowance", value: "200.00", unit: "USDG in total" },
 ];
 

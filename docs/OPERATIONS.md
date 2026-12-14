@@ -41,7 +41,7 @@ The `Settle jobs` workflow runs every hour on GitHub Actions. It stays idle unti
 - Variable `METERRA_FACTORY`: the factory address.
 - Secret `METERRA_SETTLER_KEY`: the settler's private key. The settler wallet needs a little ETH for gas.
 
-Each run settles closed jobs that closed at least 24 hours earlier and takes 1% of their delivered value. Jobs the owner
+Each run settles closed jobs that closed at least 6 hours earlier and takes 1% of their delivered value. Jobs the owner
 disputed are left alone. Run it by hand with "Run workflow", optionally as a dry run that only reports.
 
 ## 4. Publish the agent package

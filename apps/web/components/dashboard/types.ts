@@ -7,11 +7,12 @@ export interface VaultView {
   available_usdg: string;
   committed_usdg: string;
   policy: {
-    max_hourly_usdg: string;
+    max_gpu_hourly_usdg: string;
     max_per_job_usdg: string;
     daily_limit_usdg: string;
-    max_concurrent_jobs: number;
+    max_jobs_per_agent: number;
     destination_delay_hours: number;
+    day_offset_hours: number;
   };
   today: { committed_usdg: string; remaining_usdg: string };
   open_jobs: number;

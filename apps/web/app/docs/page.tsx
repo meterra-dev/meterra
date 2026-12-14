@@ -89,8 +89,10 @@ export default function Docs() {
               Priors or Longbow credit line is planned for a later version.
             </li>
             <li>
-              <strong>Set limits:</strong> highest hourly price, most per job, daily limit and jobs at once. Approve the marketplaces
-              and GPU models the agent may buy.
+              <strong>Check the limits.</strong> A new vault starts with 4.00 USDG per GPU hour, 50 per job, 100 a day and 3 jobs at
+              once per agent, with every marketplace and GPU model allowed. Change any of them on the Controls tab. The price limit
+              is per GPU, so a machine with 8 GPUs may cost up to 8 times it, and the daily limit starts over at midnight in your
+              time zone.
             </li>
             <li>
               <strong>Approve payment addresses.</strong> Each address belongs to one marketplace and can be paid as soon as you add
@@ -317,7 +319,7 @@ export default function Docs() {
             what the job actually paid. Nothing is charged on failed jobs, refunds, undelivered time or idle balances.
           </p>
           <p>
-            A closed job settles 24 hours after it closes. That leaves time for marketplace refunds to be recorded and for you to
+            A closed job settles 6 hours after it closes. That leaves time for marketplace refunds to be recorded and for you to
             dispute the job from the dashboard; a disputed job is never charged a fee. Delivered value is worked out from the chain:
             what the job paid, minus recorded refunds, and for per-second billing no more than the time the agent reported at the
             job&apos;s hourly rate.

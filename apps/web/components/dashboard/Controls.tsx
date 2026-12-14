@@ -99,13 +99,23 @@ export function Controls({
   );
 }
 
+/** Whole-hour offsets from UTC, as the vault stores them. */
+const ZONES = Array.from({ length: 29 }, (_, i) => i - 14);
+const zoneName = (hours: number) => {
+  if (hours === 0) return "UTC";
+  const h = Math.floor(Math.abs(hours));
+  const m = Math.round((Math.abs(hours) - h) * 60);
+  return `UTC${hours > 0 ? "+" : "−"}${h}${m ? `:${String(m).padStart(2, "0")}` : ""}`;
+};
+
 function PolicyPanel({ vault, disabled, run, send }: { vault: VaultView; disabled: boolean; run: Runner; send: Send }) {
   const initial = useMemo(
     () => ({
-      hourly: vault.policy.max_hourly_usdg,
+      hourly: vault.policy.max_gpu_hourly_usdg,
       perJob: vault.policy.max_per_job_usdg,
       daily: vault.policy.daily_limit_usdg,
-      jobs: String(vault.policy.max_concurrent_jobs),
+      jobs: String(vault.policy.max_jobs_per_agent),
+      zone: String(vault.policy.day_offset_hours),
     }),
     [vault.policy],
   );
@@ -133,28 +143,39 @@ function PolicyPanel({ vault, disabled, run, send }: { vault: VaultView; disable
           e.preventDefault();
           setTouched(true);
           if (!valid) return;
-          await run("Save limits", () =>
-            send([
-              {
-                functionName: "setPolicy",
-                args: [
-                  {
-                    maxHourlyRate: parseUnits(form.hourly.trim(), 6),
-                    maxPerJob: parseUnits(form.perJob.trim(), 6),
-                    dailyLimit: parseUnits(form.daily.trim(), 6),
-                    maxConcurrentJobs: Number(form.jobs.trim()),
-                  },
-                ],
-              },
-            ]),
-          );
+          const calls: VaultCall[] = [
+            {
+              functionName: "setPolicy",
+              args: [
+                {
+                  maxGpuHourlyRate: parseUnits(form.hourly.trim(), 6),
+                  maxPerJob: parseUnits(form.perJob.trim(), 6),
+                  dailyLimit: parseUnits(form.daily.trim(), 6),
+                  maxJobsPerAgent: Number(form.jobs.trim()),
+                },
+              ],
+            },
+          ];
+          if (form.zone !== initial.zone) calls.push({ functionName: "setDayOffset", args: [Math.round(Number(form.zone) * 3600)] });
+          await run("Save limits", () => send(calls));
         }}
       >
         <div className="entry-pair">
-          <MoneyField label="Highest hourly price" value={form.hourly} disabled={disabled} onChange={(v) => setForm({ ...form, hourly: v })} error={touched ? errors.hourly : null} hint="Per hour for the whole rental" />
+          <MoneyField label="Highest price per GPU hour" value={form.hourly} disabled={disabled} onChange={(v) => setForm({ ...form, hourly: v })} error={touched ? errors.hourly : null} hint="A machine with 8 GPUs may cost up to 8 times this" />
           <MoneyField label="Most per job" value={form.perJob} disabled={disabled} onChange={(v) => setForm({ ...form, perJob: v })} error={touched ? errors.perJob : null} hint="The most one rental or job may commit" />
-          <MoneyField label="Daily limit" value={form.daily} disabled={disabled} onChange={(v) => setForm({ ...form, daily: v })} error={touched ? errors.daily : null} hint="Resets at midnight UTC" />
-          <MoneyField label="Jobs at once" value={form.jobs} unit="jobs" inputMode="numeric" disabled={disabled} onChange={(v) => setForm({ ...form, jobs: v })} error={touched ? errors.jobs : null} hint="Across all agents" />
+          <MoneyField label="Daily limit" value={form.daily} disabled={disabled} onChange={(v) => setForm({ ...form, daily: v })} error={touched ? errors.daily : null} hint={`Resets at midnight ${zoneName(Number(form.zone))}`} />
+          <MoneyField label="Jobs at once, per agent" value={form.jobs} unit="jobs" inputMode="numeric" disabled={disabled} onChange={(v) => setForm({ ...form, jobs: v })} error={touched ? errors.jobs : null} hint="Each agent's own limit" />
+          <div className="entry">
+            <label htmlFor="day-zone">Your time zone</label>
+            <select id="day-zone" className="entry-box" value={form.zone} disabled={disabled} onChange={(e) => setForm({ ...form, zone: e.target.value })}>
+              {(ZONES.includes(Number(initial.zone)) ? ZONES : [...ZONES, Number(initial.zone)].sort((a, b) => a - b)).map((h) => (
+                <option key={h} value={String(h)}>
+                  {zoneName(h)}
+                </option>
+              ))}
+            </select>
+            <span className="entry-hint">The daily limit starts over at your midnight</span>
+          </div>
         </div>
         {perJobOverDaily && <p className="dim" style={{ fontSize: 14 }}>The per-job limit is above the daily limit, so the daily limit is what applies.</p>}
         <div className="action-line">

@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { encodeFunctionData, formatUnits, getAddress, isAddress, type Address, type Hex } from "viem";
-import { USDG_ADDRESS, meterraFactoryAbi, meterraVaultAbi } from "@meterra/core";
+import { USDG_ADDRESS, dayOffsetFromTimezone, meterraFactoryAbi, meterraVaultAbi, recommendedSetup, setupArgs } from "@meterra/core";
 import { CHAIN, clients, currentAccount, ensureChain, explainError, getProvider, requestAccount, shortAddress, store, txUrl } from "@/lib/wallet";
 import { Overview } from "./Overview";
 import { Activity } from "./Activity";
@@ -218,7 +218,9 @@ export function Dashboard({ factory }: { factory: Address | null }) {
   const createVault = async (): Promise<Hex> => {
     if (!account || !factory) throw new Error("Connect a wallet first.");
     const { wallet, public: pub } = clients(account);
-    const { request } = await pub.simulateContract({ account, address: factory, abi: meterraFactoryAbi, functionName: "createVault", args: [account] });
+    // The vault starts ready: recommended limits, every marketplace and GPU, and the owner's local day.
+    const setup = recommendedSetup(dayOffsetFromTimezone(new Date().getTimezoneOffset()));
+    const { request } = await pub.simulateContract({ account, address: factory, abi: meterraFactoryAbi, functionName: "createVaultWithSetup", args: [setupArgs(setup)] });
     return wallet.writeContract(request);
   };
 
@@ -306,8 +308,9 @@ export function Dashboard({ factory }: { factory: Address | null }) {
               <>
                 <h1>Create your vault</h1>
                 <p className="welcome-line">
-                  Your vault is a contract on {CHAIN.name} that only this wallet controls. Creating it costs a small network fee in
-                  ETH. You will set limits and add agents next.
+                  Your vault is a contract on {CHAIN.name} that only this wallet controls. It starts with limits of 4.00 USDG per GPU
+                  hour, 50 per job, 100 a day and 3 jobs per agent, with every marketplace and GPU allowed. You can change all of
+                  them. Creating it costs a small network fee in ETH.
                 </p>
                 <div className="action-line" style={{ marginTop: 24 }}>
                   <button

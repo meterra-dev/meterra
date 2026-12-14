@@ -96,8 +96,8 @@ export function Overview({
             <Gauge
               label="Jobs open"
               used={vault.open_jobs}
-              total={vault.policy.max_concurrent_jobs}
-              text={`${vault.open_jobs} of ${vault.policy.max_concurrent_jobs}`}
+              total={vault.policy.max_jobs_per_agent * Math.max(1, vault.agents.filter((a) => a.active).length)}
+              text={`${vault.open_jobs} open, up to ${vault.policy.max_jobs_per_agent} per agent`}
             />
           </div>
         </div>
@@ -106,9 +106,10 @@ export function Overview({
           <h2>Limits</h2>
           <dl className="roster" style={{ margin: "14px 0 0" }}>
             {[
-              ["Highest hourly price", `${money(vault.policy.max_hourly_usdg)} USDG`],
+              ["Highest price per GPU hour", `${money(vault.policy.max_gpu_hourly_usdg)} USDG`],
               ["Most per job", `${money(vault.policy.max_per_job_usdg)} USDG`],
               ["Daily limit", `${money(vault.policy.daily_limit_usdg)} USDG`],
+              ["Jobs at once", `${vault.policy.max_jobs_per_agent} per agent`],
               ["Marketplaces", vault.approved_marketplaces.map((m) => MARKET_NAMES[m] ?? m).join(", ") || "None approved"],
               ["GPUs", vault.approved_gpus.map((g) => (g === "JOB" ? "Per-job compute" : g)).join(", ") || "None approved"],
             ].map(([k, v]) => (
