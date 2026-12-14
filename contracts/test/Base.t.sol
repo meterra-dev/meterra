@@ -47,10 +47,10 @@ abstract contract BaseTest is Test {
     function _configureDefaults() internal {
         vault.setPolicy(
             MeterraVault.Policy({
-                maxHourlyRate: uint128(4 * USDG),
+                maxGpuHourlyRate: uint128(4 * USDG),
                 maxPerJob: uint128(50 * USDG),
                 dailyLimit: uint128(120 * USDG),
-                maxConcurrentJobs: 3
+                maxJobsPerAgent: 3
             })
         );
         bytes32[] memory markets = new bytes32[](2);
@@ -72,6 +72,7 @@ abstract contract BaseTest is Test {
         return MeterraVault.OpenJobParams({
             marketplace: TENSORGRID,
             gpu: H100,
+            gpuCount: 1,
             destination: tgPayTo,
             hourlyRate: uint128(2 * USDG),
             maxAmount: maxAmount,

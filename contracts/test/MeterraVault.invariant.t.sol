@@ -64,6 +64,7 @@ contract VaultHandler is Test {
         MeterraVault.OpenJobParams memory p = MeterraVault.OpenJobParams({
             marketplace: useLatens ? latens : tg,
             gpu: h100,
+            gpuCount: 1,
             destination: useLatens ? latensPayTo : tgPayTo,
             hourlyRate: 1e6,
             maxAmount: amount,
@@ -220,6 +221,9 @@ contract MeterraVaultInvariantTest is BaseTest {
     function invariant_LimitsHold() public view {
         MeterraVault.Policy memory p = vault.policy();
         assertLe(vault.spentToday(), p.dailyLimit);
-        assertLe(vault.openJobCount(), p.maxConcurrentJobs);
+        // Each agent stays within its own limit on open jobs; together they never exceed the sum.
+        assertLe(vault.agent(agentA).openJobs, p.maxJobsPerAgent);
+        assertLe(vault.agent(agentB).openJobs, p.maxJobsPerAgent);
+        assertEq(vault.openJobCount(), vault.agent(agentA).openJobs + vault.agent(agentB).openJobs);
     }
 }

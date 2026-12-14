@@ -34,14 +34,23 @@ contract MeterraVault is IERC1271, ReentrancyGuard {
 
     /// @notice Owner-defined spending limits. Amounts are in USDG base units (6 decimals).
     struct Policy {
-        /// Highest hourly price an agent may commit to.
-        uint128 maxHourlyRate;
+        /// Highest price per GPU per hour an agent may commit to. A rental of n GPUs may cost n times this.
+        uint128 maxGpuHourlyRate;
         /// Most a single job may commit.
         uint128 maxPerJob;
-        /// Most the vault may commit per UTC day.
+        /// Most the vault may commit per day. The day starts at the owner's local midnight (`dayOffset`).
         uint128 dailyLimit;
-        /// Most jobs that may be open at once across all agents.
-        uint32 maxConcurrentJobs;
+        /// Most jobs each agent may have open at once.
+        uint32 maxJobsPerAgent;
+    }
+
+    /// @notice Settings a vault can start with, so it is ready to use as soon as it is funded.
+    struct Setup {
+        Policy policy;
+        bytes32[] marketplaces;
+        bytes32[] gpus;
+        /// Seconds added to UTC to find the owner's local day, from -14 to +14 hours.
+        int32 dayOffset;
     }
 
     struct Destination {
@@ -67,6 +76,8 @@ contract MeterraVault is IERC1271, ReentrancyGuard {
     struct OpenJobParams {
         bytes32 marketplace;
         bytes32 gpu;
+        /// How many GPUs the rental has. Per-job compute counts as one.
+        uint16 gpuCount;
         address destination;
         uint128 hourlyRate;
         uint128 maxAmount;
@@ -90,6 +101,7 @@ contract MeterraVault is IERC1271, ReentrancyGuard {
         uint64 closedAt;
         uint64 day;
         uint32 deliveredSeconds;
+        uint16 gpuCount;
         JobStatus status;
     }
 
@@ -101,6 +113,8 @@ contract MeterraVault is IERC1271, ReentrancyGuard {
     uint64 public constant MAX_DESTINATION_DELAY = 30 days;
     /// @notice Waiting period a new vault starts with.
     uint64 public constant DEFAULT_DESTINATION_DELAY = 0;
+    /// @notice Furthest the owner's local day may sit from UTC.
+    int32 public constant MAX_DAY_OFFSET = 14 hours;
 
     bytes4 private constant ERC1271_MAGIC = 0x1626ba7e;
     bytes4 private constant ERC1271_INVALID = 0xffffffff;
@@ -139,6 +153,8 @@ contract MeterraVault is IERC1271, ReentrancyGuard {
     uint256 public jobCount;
     /// @notice UTC day number (timestamp / 1 day) that `spentToday` refers to.
     uint64 public currentDay;
+    /// @notice Seconds added to UTC to find the owner's local day, so the daily limit resets at their midnight.
+    int32 public dayOffset;
     /// @notice USDG committed on `currentDay`, net of unused amounts released back that same day.
     uint128 public spentToday;
 
@@ -148,7 +164,8 @@ contract MeterraVault is IERC1271, ReentrancyGuard {
 
     event Deposited(address indexed from, uint256 amount);
     event Withdrawn(address indexed to, uint256 amount);
-    event PolicySet(uint128 maxHourlyRate, uint128 maxPerJob, uint128 dailyLimit, uint32 maxConcurrentJobs);
+    event PolicySet(uint128 maxGpuHourlyRate, uint128 maxPerJob, uint128 dailyLimit, uint32 maxJobsPerAgent);
+    event DayOffsetSet(int32 dayOffset);
     event MarketplaceSet(bytes32 indexed marketplace, bool approved);
     event GpuSet(bytes32 indexed gpu, bool approved);
     event DestinationDelaySet(uint64 delay);
@@ -203,7 +220,8 @@ contract MeterraVault is IERC1271, ReentrancyGuard {
     error DestinationNotActive(address destination);
     error MarketplaceNotApproved(bytes32 marketplace);
     error GpuNotApproved(bytes32 gpu);
-    error HourlyRateTooHigh(uint128 hourlyRate, uint128 maxHourlyRate);
+    error HourlyRateTooHigh(uint128 hourlyRate, uint256 limitForGpuCount);
+    error DayOffsetOutOfRange(int32 offset);
     error PerJobLimitExceeded(uint128 amount, uint128 maxPerJob);
     error DailyLimitExceeded(uint128 wouldSpend, uint128 dailyLimit);
     error TooManyOpenJobs(uint32 maxConcurrentJobs);
@@ -234,15 +252,24 @@ contract MeterraVault is IERC1271, ReentrancyGuard {
     // Construction
     // ------------------------------------------------------------------------------------------------
 
-    constructor(IERC20 usdg_, address owner_) {
+    constructor(IERC20 usdg_, address owner_, Setup memory setup) {
         if (address(usdg_) == address(0) || owner_ == address(0)) revert ZeroAddress();
         usdg = usdg_;
         factory = IMeterraFactory(msg.sender);
         owner = owner_;
         destinationDelay = DEFAULT_DESTINATION_DELAY;
-        currentDay = uint64(block.timestamp / 1 days);
         emit OwnershipTransferred(address(0), owner_);
         emit DestinationDelaySet(DEFAULT_DESTINATION_DELAY);
+
+        _setDayOffset(setup.dayOffset);
+        currentDay = _today();
+        _setPolicy(setup.policy);
+        for (uint256 i; i < setup.marketplaces.length; ++i) {
+            _setMarketplace(setup.marketplaces[i], true);
+        }
+        for (uint256 i; i < setup.gpus.length; ++i) {
+            _setGpu(setup.gpus[i], true);
+        }
     }
 
     // ------------------------------------------------------------------------------------------------
@@ -304,8 +331,7 @@ contract MeterraVault is IERC1271, ReentrancyGuard {
 
     /// @notice What the vault could still commit today under its daily limit.
     function remainingToday() external view returns (uint128) {
-        uint64 today = uint64(block.timestamp / 1 days);
-        uint128 spent = today == currentDay ? spentToday : 0;
+        uint128 spent = _today() == currentDay ? spentToday : 0;
         return _policy.dailyLimit > spent ? _policy.dailyLimit - spent : 0;
     }
 
@@ -350,28 +376,26 @@ contract MeterraVault is IERC1271, ReentrancyGuard {
     // ------------------------------------------------------------------------------------------------
 
     function setPolicy(Policy calldata policy_) external onlyOwner {
-        _policy = policy_;
-        emit PolicySet(
-            policy_.maxHourlyRate, policy_.maxPerJob, policy_.dailyLimit, policy_.maxConcurrentJobs
-        );
+        _setPolicy(policy_);
     }
 
     function setMarketplaces(bytes32[] calldata marketplaces, bool approved) external onlyOwner {
         for (uint256 i; i < marketplaces.length; ++i) {
-            marketplaceApproved[marketplaces[i]] = approved;
-            if (approved) _marketplaceSet.add(marketplaces[i]);
-            else _marketplaceSet.remove(marketplaces[i]);
-            emit MarketplaceSet(marketplaces[i], approved);
+            _setMarketplace(marketplaces[i], approved);
         }
     }
 
     function setGpus(bytes32[] calldata gpus, bool approved) external onlyOwner {
         for (uint256 i; i < gpus.length; ++i) {
-            gpuApproved[gpus[i]] = approved;
-            if (approved) _gpuSet.add(gpus[i]);
-            else _gpuSet.remove(gpus[i]);
-            emit GpuSet(gpus[i], approved);
+            _setGpu(gpus[i], approved);
         }
+    }
+
+    /// @notice Moves the start of the vault's day to the owner's local midnight. Spending already counted
+    ///         today stays counted, so changing it never frees extra room.
+    function setDayOffset(int32 offset) external onlyOwner {
+        _setDayOffset(offset);
+        currentDay = _today();
     }
 
     /// @notice Sets the waiting period for destinations proposed from now on.
@@ -464,10 +488,12 @@ contract MeterraVault is IERC1271, ReentrancyGuard {
         if (!gpuApproved[p.gpu]) revert GpuNotApproved(p.gpu);
         if (!isDestinationActive(p.destination, p.marketplace)) revert DestinationNotActive(p.destination);
 
+        if (p.gpuCount == 0) revert ZeroAmount();
         Policy memory pol = _policy;
-        if (p.hourlyRate > pol.maxHourlyRate) revert HourlyRateTooHigh(p.hourlyRate, pol.maxHourlyRate);
+        uint256 rateLimit = uint256(pol.maxGpuHourlyRate) * p.gpuCount;
+        if (p.hourlyRate > rateLimit) revert HourlyRateTooHigh(p.hourlyRate, rateLimit);
         if (p.maxAmount > pol.maxPerJob) revert PerJobLimitExceeded(p.maxAmount, pol.maxPerJob);
-        if (openJobCount >= pol.maxConcurrentJobs) revert TooManyOpenJobs(pol.maxConcurrentJobs);
+        if (a.openJobs >= pol.maxJobsPerAgent) revert TooManyOpenJobs(pol.maxJobsPerAgent);
 
         _rollDay();
         uint128 wouldSpend = spentToday + p.maxAmount;
@@ -488,6 +514,7 @@ contract MeterraVault is IERC1271, ReentrancyGuard {
         j.destination = p.destination;
         j.marketplace = p.marketplace;
         j.gpu = p.gpu;
+        j.gpuCount = p.gpuCount;
         j.quoteRef = p.quoteRef;
         j.hourlyRate = p.hourlyRate;
         j.maxAmount = p.maxAmount;
@@ -654,10 +681,43 @@ contract MeterraVault is IERC1271, ReentrancyGuard {
     }
 
     function _rollDay() private {
-        uint64 today = uint64(block.timestamp / 1 days);
+        uint64 today = _today();
         if (today != currentDay) {
             currentDay = today;
             spentToday = 0;
         }
+    }
+
+    function _today() private view returns (uint64) {
+        // block.timestamp is far above 14 hours, so the sum is always positive.
+        // forge-lint: disable-next-line(unsafe-typecast)
+        return uint64(uint256(int256(block.timestamp) + dayOffset) / 1 days);
+    }
+
+    function _setDayOffset(int32 offset) private {
+        if (offset > MAX_DAY_OFFSET || offset < -MAX_DAY_OFFSET) revert DayOffsetOutOfRange(offset);
+        dayOffset = offset;
+        emit DayOffsetSet(offset);
+    }
+
+    function _setPolicy(Policy memory policy_) private {
+        _policy = policy_;
+        emit PolicySet(
+            policy_.maxGpuHourlyRate, policy_.maxPerJob, policy_.dailyLimit, policy_.maxJobsPerAgent
+        );
+    }
+
+    function _setMarketplace(bytes32 marketplace, bool approved) private {
+        marketplaceApproved[marketplace] = approved;
+        if (approved) _marketplaceSet.add(marketplace);
+        else _marketplaceSet.remove(marketplace);
+        emit MarketplaceSet(marketplace, approved);
+    }
+
+    function _setGpu(bytes32 gpu, bool approved) private {
+        gpuApproved[gpu] = approved;
+        if (approved) _gpuSet.add(gpu);
+        else _gpuSet.remove(gpu);
+        emit GpuSet(gpu, approved);
     }
 }

@@ -71,8 +71,19 @@ contract MeterraFactory is IMeterraFactory {
     /// @notice Creates a new budget vault owned by `owner`.
     /// @dev Anyone can create a vault for any owner; only that owner can ever use or withdraw from it.
     function createVault(address owner) external returns (MeterraVault vault) {
+        MeterraVault.Setup memory empty;
+        vault = _create(owner, empty);
+    }
+
+    /// @notice Creates a vault for the caller that starts with limits, marketplaces and GPUs already set,
+    ///         so it is ready to use once it is funded and an agent is added.
+    function createVaultWithSetup(MeterraVault.Setup calldata setup) external returns (MeterraVault vault) {
+        vault = _create(msg.sender, setup);
+    }
+
+    function _create(address owner, MeterraVault.Setup memory setup) private returns (MeterraVault vault) {
         if (owner == address(0)) revert ZeroAddress();
-        vault = new MeterraVault(usdg, owner);
+        vault = new MeterraVault(usdg, owner, setup);
         isVault[address(vault)] = true;
         _vaultsOf[owner].push(address(vault));
         _allVaults.push(address(vault));

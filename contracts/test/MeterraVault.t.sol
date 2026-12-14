@@ -54,6 +54,114 @@ contract MeterraVaultTest is BaseTest {
         assertEq(usdg.balanceOf(payTo), 2 * USDG);
     }
 
+    function test_VaultWithSetupIsReadyOnceFunded() public {
+        bytes32[] memory markets = new bytes32[](2);
+        markets[0] = TENSORGRID;
+        markets[1] = LATENS;
+        bytes32[] memory gpus = new bytes32[](2);
+        gpus[0] = H100;
+        gpus[1] = A100;
+        MeterraVault.Setup memory setup = MeterraVault.Setup({
+            policy: MeterraVault.Policy(uint128(4 * USDG), uint128(50 * USDG), uint128(100 * USDG), 3),
+            marketplaces: markets,
+            gpus: gpus,
+            dayOffset: 1 hours
+        });
+        vm.startPrank(owner);
+        MeterraVault ready = factory.createVaultWithSetup(setup);
+        assertEq(ready.owner(), owner);
+        assertEq(ready.policy().maxGpuHourlyRate, 4 * USDG);
+        assertEq(ready.policy().maxJobsPerAgent, 3);
+        assertTrue(ready.marketplaceApproved(LATENS));
+        assertTrue(ready.gpuApproved(A100));
+        assertFalse(ready.gpuApproved(RTX4090));
+        assertEq(ready.dayOffset(), 1 hours);
+        usdg.approve(address(ready), type(uint256).max);
+        ready.deposit(100 * USDG);
+        ready.setAgent(agentA, true, uint128(50 * USDG));
+        ready.proposeDestination(tgPayTo, TENSORGRID);
+        vm.stopPrank();
+        vm.prank(agentA);
+        ready.openJob(_params(uint128(10 * USDG)));
+        assertEq(ready.openJobCount(), 1);
+    }
+
+    function test_SetupRejectsAnOffsetBeyondFourteenHours() public {
+        MeterraVault.Setup memory setup;
+        setup.dayOffset = 15 hours;
+        vm.prank(owner);
+        vm.expectRevert(abi.encodeWithSelector(MeterraVault.DayOffsetOutOfRange.selector, int32(15 hours)));
+        factory.createVaultWithSetup(setup);
+    }
+
+    function test_PriceLimitIsPerGpu() public {
+        // 8 GPUs at 2.19 each is 17.52 an hour: within a 4.00 per-GPU limit.
+        MeterraVault.OpenJobParams memory p = _params(uint128(40 * USDG));
+        p.gpuCount = 8;
+        p.hourlyRate = uint128(17_520_000);
+        vm.prank(agentA);
+        vault.openJob(p);
+
+        // One GPU at 4.01 is over it.
+        p = _params(uint128(10 * USDG));
+        p.hourlyRate = uint128(4_010_000);
+        vm.prank(agentA);
+        vm.expectRevert(
+            abi.encodeWithSelector(MeterraVault.HourlyRateTooHigh.selector, uint128(4_010_000), 4 * USDG)
+        );
+        vault.openJob(p);
+
+        // A job must say how many GPUs it has.
+        p = _params(uint128(10 * USDG));
+        p.gpuCount = 0;
+        vm.prank(agentA);
+        vm.expectRevert(MeterraVault.ZeroAmount.selector);
+        vault.openJob(p);
+    }
+
+    function test_JobsAtOnceIsPerAgent() public {
+        vm.prank(owner);
+        vault.setAgent(agentB, true, uint128(100 * USDG));
+        for (uint256 i; i < 3; ++i) {
+            vm.prank(agentA);
+            vault.openJob(_params(uint128(5 * USDG)));
+        }
+        vm.prank(agentA);
+        vm.expectRevert(abi.encodeWithSelector(MeterraVault.TooManyOpenJobs.selector, uint32(3)));
+        vault.openJob(_params(uint128(5 * USDG)));
+        // Another agent has its own three.
+        vm.prank(agentB);
+        vault.openJob(_params(uint128(5 * USDG)));
+        assertEq(vault.openJobCount(), 4);
+    }
+
+    function test_DailyLimitResetsAtOwnersMidnight() public {
+        // UTC+1: the owner's day ends at 23:00 UTC.
+        uint256 day = (block.timestamp / 1 days + 2) * 1 days;
+        vm.warp(day + 22 hours);
+        vm.prank(owner);
+        vault.setDayOffset(1 hours);
+        vm.prank(agentA);
+        vault.openJob(_params(uint128(50 * USDG)));
+        assertEq(vault.remainingToday(), 70 * USDG);
+        vm.warp(day + 23 hours);
+        assertEq(vault.remainingToday(), 120 * USDG);
+    }
+
+    function test_ChangingTheDayDoesNotFreeRoom() public {
+        vm.warp((block.timestamp / 1 days + 2) * 1 days + 22 hours);
+        vm.prank(agentA);
+        vault.openJob(_params(uint128(50 * USDG)));
+        // Moving to UTC+2 puts the owner past midnight, but what was spent stays counted.
+        vm.prank(owner);
+        vault.setDayOffset(2 hours);
+        assertEq(vault.spentToday(), 50 * USDG);
+        assertEq(vault.remainingToday(), 70 * USDG);
+        vm.prank(owner);
+        vm.expectRevert(abi.encodeWithSelector(MeterraVault.DayOffsetOutOfRange.selector, int32(-15 hours)));
+        vault.setDayOffset(-15 hours);
+    }
+
     function test_DepositZeroReverts() public {
         vm.prank(owner);
         vm.expectRevert(MeterraVault.ZeroAmount.selector);
@@ -742,7 +850,7 @@ contract MeterraVaultTest is BaseTest {
         assertTrue(fresh.isDestinationActive(tgPayTo, TENSORGRID));
         assertEq(fresh.destinationDelay(), 1 days);
         assertTrue(fresh.agent(agentB).active);
-        assertEq(fresh.policy().maxConcurrentJobs, 2);
+        assertEq(fresh.policy().maxJobsPerAgent, 2);
     }
 
     function test_SweepOtherTokensAndEth() public {

@@ -12,6 +12,55 @@ export const meterraVaultAbi = [
         "name": "owner_",
         "type": "address",
         "internalType": "address"
+      },
+      {
+        "name": "setup",
+        "type": "tuple",
+        "internalType": "struct MeterraVault.Setup",
+        "components": [
+          {
+            "name": "policy",
+            "type": "tuple",
+            "internalType": "struct MeterraVault.Policy",
+            "components": [
+              {
+                "name": "maxGpuHourlyRate",
+                "type": "uint128",
+                "internalType": "uint128"
+              },
+              {
+                "name": "maxPerJob",
+                "type": "uint128",
+                "internalType": "uint128"
+              },
+              {
+                "name": "dailyLimit",
+                "type": "uint128",
+                "internalType": "uint128"
+              },
+              {
+                "name": "maxJobsPerAgent",
+                "type": "uint32",
+                "internalType": "uint32"
+              }
+            ]
+          },
+          {
+            "name": "marketplaces",
+            "type": "bytes32[]",
+            "internalType": "bytes32[]"
+          },
+          {
+            "name": "gpus",
+            "type": "bytes32[]",
+            "internalType": "bytes32[]"
+          },
+          {
+            "name": "dayOffset",
+            "type": "int32",
+            "internalType": "int32"
+          }
+        ]
       }
     ],
     "stateMutability": "nonpayable"
@@ -29,6 +78,19 @@ export const meterraVaultAbi = [
         "name": "",
         "type": "uint64",
         "internalType": "uint64"
+      }
+    ],
+    "stateMutability": "view"
+  },
+  {
+    "type": "function",
+    "name": "MAX_DAY_OFFSET",
+    "inputs": [],
+    "outputs": [
+      {
+        "name": "",
+        "type": "int32",
+        "internalType": "int32"
       }
     ],
     "stateMutability": "view"
@@ -224,6 +286,19 @@ export const meterraVaultAbi = [
         "name": "",
         "type": "uint64",
         "internalType": "uint64"
+      }
+    ],
+    "stateMutability": "view"
+  },
+  {
+    "type": "function",
+    "name": "dayOffset",
+    "inputs": [],
+    "outputs": [
+      {
+        "name": "",
+        "type": "int32",
+        "internalType": "int32"
       }
     ],
     "stateMutability": "view"
@@ -531,6 +606,11 @@ export const meterraVaultAbi = [
             "internalType": "uint32"
           },
           {
+            "name": "gpuCount",
+            "type": "uint16",
+            "internalType": "uint16"
+          },
+          {
             "name": "status",
             "type": "uint8",
             "internalType": "enum MeterraVault.JobStatus"
@@ -622,6 +702,11 @@ export const meterraVaultAbi = [
             "name": "gpu",
             "type": "bytes32",
             "internalType": "bytes32"
+          },
+          {
+            "name": "gpuCount",
+            "type": "uint16",
+            "internalType": "uint16"
           },
           {
             "name": "destination",
@@ -723,7 +808,7 @@ export const meterraVaultAbi = [
         "internalType": "struct MeterraVault.Policy",
         "components": [
           {
-            "name": "maxHourlyRate",
+            "name": "maxGpuHourlyRate",
             "type": "uint128",
             "internalType": "uint128"
           },
@@ -738,7 +823,7 @@ export const meterraVaultAbi = [
             "internalType": "uint128"
           },
           {
-            "name": "maxConcurrentJobs",
+            "name": "maxJobsPerAgent",
             "type": "uint32",
             "internalType": "uint32"
           }
@@ -852,6 +937,19 @@ export const meterraVaultAbi = [
   },
   {
     "type": "function",
+    "name": "setDayOffset",
+    "inputs": [
+      {
+        "name": "offset",
+        "type": "int32",
+        "internalType": "int32"
+      }
+    ],
+    "outputs": [],
+    "stateMutability": "nonpayable"
+  },
+  {
+    "type": "function",
     "name": "setDestinationDelay",
     "inputs": [
       {
@@ -909,7 +1007,7 @@ export const meterraVaultAbi = [
         "internalType": "struct MeterraVault.Policy",
         "components": [
           {
-            "name": "maxHourlyRate",
+            "name": "maxGpuHourlyRate",
             "type": "uint128",
             "internalType": "uint128"
           },
@@ -924,7 +1022,7 @@ export const meterraVaultAbi = [
             "internalType": "uint128"
           },
           {
-            "name": "maxConcurrentJobs",
+            "name": "maxJobsPerAgent",
             "type": "uint32",
             "internalType": "uint32"
           }
@@ -1070,6 +1168,19 @@ export const meterraVaultAbi = [
         "type": "uint128",
         "indexed": false,
         "internalType": "uint128"
+      }
+    ],
+    "anonymous": false
+  },
+  {
+    "type": "event",
+    "name": "DayOffsetSet",
+    "inputs": [
+      {
+        "name": "dayOffset",
+        "type": "int32",
+        "indexed": false,
+        "internalType": "int32"
       }
     ],
     "anonymous": false
@@ -1467,7 +1578,7 @@ export const meterraVaultAbi = [
     "name": "PolicySet",
     "inputs": [
       {
-        "name": "maxHourlyRate",
+        "name": "maxGpuHourlyRate",
         "type": "uint128",
         "indexed": false,
         "internalType": "uint128"
@@ -1485,7 +1596,7 @@ export const meterraVaultAbi = [
         "internalType": "uint128"
       },
       {
-        "name": "maxConcurrentJobs",
+        "name": "maxJobsPerAgent",
         "type": "uint32",
         "indexed": false,
         "internalType": "uint32"
@@ -1618,6 +1729,17 @@ export const meterraVaultAbi = [
   },
   {
     "type": "error",
+    "name": "DayOffsetOutOfRange",
+    "inputs": [
+      {
+        "name": "offset",
+        "type": "int32",
+        "internalType": "int32"
+      }
+    ]
+  },
+  {
+    "type": "error",
     "name": "DelayTooLong",
     "inputs": [
       {
@@ -1685,9 +1807,9 @@ export const meterraVaultAbi = [
         "internalType": "uint128"
       },
       {
-        "name": "maxHourlyRate",
-        "type": "uint128",
-        "internalType": "uint128"
+        "name": "limitForGpuCount",
+        "type": "uint256",
+        "internalType": "uint256"
       }
     ]
   },
@@ -1951,6 +2073,69 @@ export const meterraFactoryAbi = [
         "name": "owner",
         "type": "address",
         "internalType": "address"
+      }
+    ],
+    "outputs": [
+      {
+        "name": "vault",
+        "type": "address",
+        "internalType": "contract MeterraVault"
+      }
+    ],
+    "stateMutability": "nonpayable"
+  },
+  {
+    "type": "function",
+    "name": "createVaultWithSetup",
+    "inputs": [
+      {
+        "name": "setup",
+        "type": "tuple",
+        "internalType": "struct MeterraVault.Setup",
+        "components": [
+          {
+            "name": "policy",
+            "type": "tuple",
+            "internalType": "struct MeterraVault.Policy",
+            "components": [
+              {
+                "name": "maxGpuHourlyRate",
+                "type": "uint128",
+                "internalType": "uint128"
+              },
+              {
+                "name": "maxPerJob",
+                "type": "uint128",
+                "internalType": "uint128"
+              },
+              {
+                "name": "dailyLimit",
+                "type": "uint128",
+                "internalType": "uint128"
+              },
+              {
+                "name": "maxJobsPerAgent",
+                "type": "uint32",
+                "internalType": "uint32"
+              }
+            ]
+          },
+          {
+            "name": "marketplaces",
+            "type": "bytes32[]",
+            "internalType": "bytes32[]"
+          },
+          {
+            "name": "gpus",
+            "type": "bytes32[]",
+            "internalType": "bytes32[]"
+          },
+          {
+            "name": "dayOffset",
+            "type": "int32",
+            "internalType": "int32"
+          }
+        ]
       }
     ],
     "outputs": [
