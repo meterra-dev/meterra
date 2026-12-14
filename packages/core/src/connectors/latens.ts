@@ -15,7 +15,7 @@ import type {
   QuoteRequest,
   StopResult,
 } from "../types";
-import { BaseConnector, HttpClient, MarketplaceError, asArray, asRecord, base64Json, num, str, type FetchLike, type Payer } from "./base";
+import { BaseConnector, HttpClient, MarketplaceError, asArray, asRecord, base64Json, joinLocation, num, str, type FetchLike, type Payer } from "./base";
 import { readAmount } from "./tensorgrid";
 
 const READY_REFUND_MINUTES = 30;
@@ -137,7 +137,7 @@ export class LatensConnector extends BaseConnector {
       pricingUnit: "hour",
       billing: "per_hour",
       availability,
-      location: [o.region, o.country_code].filter(Boolean).join(", ") || null,
+      location: joinLocation(str(o.region), str(o.country_code)),
       startupMinutes: null,
       minDurationMinutes: 60,
       maxDurationMinutes: null,

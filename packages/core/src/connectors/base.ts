@@ -328,6 +328,21 @@ export const asRecord = (v: unknown): Record<string, unknown> =>
 
 export const asArray = (v: unknown): unknown[] => (Array.isArray(v) ? v : []);
 
+/** Join location parts once each: ("Washington, US", "US") becomes "Washington, US". */
+export function joinLocation(...parts: (string | null | undefined)[]): string | null {
+  const seen = new Set<string>();
+  const out: string[] = [];
+  for (const part of parts) {
+    for (const piece of (part ?? "").split(",")) {
+      const t = piece.trim();
+      if (!t || seen.has(t.toLowerCase())) continue;
+      seen.add(t.toLowerCase());
+      out.push(t);
+    }
+  }
+  return out.length ? out.join(", ") : null;
+}
+
 export function num(v: unknown): number | null {
   if (typeof v === "number" && Number.isFinite(v)) return v;
   if (typeof v === "string" && v.trim() !== "" && Number.isFinite(Number(v))) return Number(v);

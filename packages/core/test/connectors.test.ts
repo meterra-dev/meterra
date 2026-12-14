@@ -13,6 +13,7 @@ import {
   compareOffers,
   estimateCost,
   fromBase64Json,
+  joinLocation,
   parse402,
   type Connector,
   type Offer,
@@ -100,6 +101,15 @@ function vaultLikePayer(): Payer & { transfers: [Address, bigint][]; messages: s
 }
 
 // ---------------------------------------------------------------------------------------------------
+
+describe("joinLocation", () => {
+  it("keeps each part once", () => {
+    expect(joinLocation("Washington, US", "US")).toBe("Washington, US");
+    expect(joinLocation("EU-RO-1", "ro")).toBe("EU-RO-1, ro");
+    expect(joinLocation(" us ", "US")).toBe("us");
+    expect(joinLocation(null, undefined, "")).toBeNull();
+  });
+});
 
 describe("HttpClient", () => {
   it("retries a safe request after 503 and returns the answer", async () => {
