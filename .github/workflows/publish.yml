@@ -25,6 +25,9 @@ jobs:
         run: forge test
       - run: npm run build -w meterra
       - run: npm test
+      - name: Keep only the CLI entry in the published package
+        # The exports map points at TypeScript sources used inside this repo; npm users get the CLI only.
+        run: npm pkg delete exports -w meterra
       - name: Publish
         run: npm publish -w meterra --access public --provenance
         env:

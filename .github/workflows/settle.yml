@@ -1,0 +1,41 @@
+name: Settle jobs
+
+# Settles closed jobs every hour and takes the 1% fee. It stays idle until the repository variable
+# METERRA_FACTORY is set, and needs the secret METERRA_SETTLER_KEY (the factory's settler).
+on:
+  schedule:
+    - cron: "17 * * * *"
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: Only report what would be settled
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: settle
+  cancel-in-progress: false
+
+jobs:
+  settle:
+    if: ${{ vars.METERRA_FACTORY != '' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build -w meterra
+      - name: Settle
+        run: node packages/mcp/dist/cli.js settle ${{ inputs.dry_run && '--dry-run' || '' }}
+        env:
+          METERRA_FACTORY: ${{ vars.METERRA_FACTORY }}
+          METERRA_SETTLER_KEY: ${{ secrets.METERRA_SETTLER_KEY }}
+          METERRA_NETWORK: ${{ vars.METERRA_NETWORK || 'mainnet' }}
+          METERRA_RPC_URL: ${{ vars.METERRA_RPC_URL }}

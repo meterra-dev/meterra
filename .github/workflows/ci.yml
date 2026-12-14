@@ -22,6 +22,8 @@ jobs:
         run: forge test
       - run: npm ci
       - run: npm run abi -w @meterra/core
+      - name: Generated ABI and bytecode match the contracts
+        run: git diff --exit-code packages/core/src/abi.ts packages/core/src/bytecode.ts
       - name: Typecheck
         run: npx tsc --noEmit -p packages/core && npx tsc --noEmit -p packages/mcp && npx tsc --noEmit -p apps/web
       - name: Build the CLI
