@@ -1,13 +1,13 @@
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import { formatEther } from "viem";
-import { MARKETPLACES } from "@meterra/core";
-import { ConfigError, loadConfig, type MeterraConfig } from "./config.js";
-import { MeterraService } from "./service.js";
-import { FileStore } from "./store.js";
-import { createMcpServer, SERVER_INFO } from "./server.js";
-import { TOOLS, callTool, describeError } from "./tools.js";
-import { parseUsdg, toJson } from "./format.js";
+import { MARKETPLACES, fromUnits as usdgText } from "@meterra/core";
+import { ConfigError, loadConfig, type MeterraConfig } from "./config";
+import { MeterraService } from "./service";
+import { FileStore } from "./store";
+import { createMcpServer, SERVER_INFO } from "./server";
+import { TOOLS, callTool, describeError } from "./tools";
+import { parseUsdg, toJson } from "./format";
 
 const HELP = `meterra ${SERVER_INFO.version}
 Buy GPU compute for AI agents within an owner-set USDG budget on Robinhood Chain.
@@ -141,6 +141,15 @@ async function doctor(config: MeterraConfig) {
       line(v.approved_marketplaces.length > 0, `Approved marketplaces: ${v.approved_marketplaces.join(", ") || "none"}`);
     } catch (error) {
       line(false, `Vault: ${describeError(error).error}`);
+    }
+  }
+  if (config.tensorgridApiKey) {
+    try {
+      const tg = s.aggregator.connector("tensorgrid") as import("@meterra/core").TensorGridConnector;
+      const account = await tg.getAccount();
+      line(!!account.depositPayTo, `TensorGrid credits: ${account.available !== null ? usdgText(account.available) : "unknown"} USDG; deposit address to approve as a TensorGrid destination: ${account.depositPayTo ?? "not returned"}`);
+    } catch (error) {
+      line(false, `TensorGrid account: ${describeError(error).error}`);
     }
   }
   for (const h of await s.aggregator.health()) {

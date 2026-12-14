@@ -57,9 +57,9 @@ import {
   type VaultPolicyState,
   type VaultSnapshot,
 } from "@meterra/core";
-import type { MeterraConfig } from "./config.js";
-import { MemoryStore, redact, type PaymentRoute, type TransactionStore, type TxRecord } from "./store.js";
-import { usdg } from "./format.js";
+import type { MeterraConfig } from "./config";
+import { MemoryStore, redact, type PaymentRoute, type TransactionStore, type TxRecord } from "./store";
+import { usdg } from "./format";
 
 /** An error the agent can act on: `code` is stable, `hint` says what to do next. */
 export class ServiceError extends Error {
@@ -283,6 +283,10 @@ export class MeterraService {
         active: d.active,
         active_from: new Date(d.activeAt * 1000).toISOString(),
       })),
+      agents: s.agents.map((a) => ({ address: a.address, active: a.active, allowance_usdg: usdg(a.allowance), open_jobs: a.openJobs })),
+      job_count: s.jobCount,
+      pending_owner: s.pendingOwner === "0x0000000000000000000000000000000000000000" ? null : s.pendingOwner,
+      read_at: new Date(s.readAt * 1000).toISOString(),
       agent: agent
         ? {
             address: agent,

@@ -1,8 +1,8 @@
 import { z } from "zod";
 import { getAddress, isAddress } from "viem";
 import { MarketplaceError, UnsupportedOperationError, type MarketplaceSlug } from "@meterra/core";
-import { ServiceError, type MeterraService } from "./service.js";
-import { parseUsdg, toJson } from "./format.js";
+import { ServiceError, type MeterraService } from "./service";
+import { parseUsdg, toJson } from "./format";
 
 const marketplace = z.enum(["tensorgrid", "latens", "idlex"]);
 const address = z
@@ -15,8 +15,10 @@ export interface ToolDefinition<Shape extends z.ZodRawShape = z.ZodRawShape> {
   name: string;
   title: string;
   description: string;
-  /** True for tools that can move money; hosted servers refuse them. */
+  /** True for tools that can move money. */
   spends: boolean;
+  /** True for tools that need the agent's machine (its key or its local records); hosted servers refuse them. */
+  local: boolean;
   inputSchema: Shape;
   annotations: { readOnlyHint: boolean; destructiveHint: boolean; idempotentHint: boolean; openWorldHint: boolean };
   run(service: MeterraService, args: z.infer<z.ZodObject<Shape>>): Promise<unknown>;
@@ -32,6 +34,7 @@ export const gpuQuote = tool({
   description:
     "Find and compare GPU offers across TensorGrid, Latens and idlex. Returns offers sorted cheapest per GPU hour first, each with an estimated total for the duration you ask about, the billing rule, refund terms, and whether the vault's policy would allow it. Moves no money.",
   spends: false,
+  local: false,
   inputSchema: {
     gpu: z.string().optional().describe("GPU model, for example H100, A100, H200, L40S or RTX 4090"),
     max_hourly_usdg: usdgAmount.optional().describe("Highest price per hour for the whole offer, in USDG"),
@@ -64,6 +67,7 @@ export const gpuRent = tool({
   description:
     "Rent the GPU offer `offer_id` from gpu_quote for `duration_minutes`. Meterra checks the owner's policy, commits the amount in the vault, pays the marketplace's approved address and starts the rental. Returns a transaction id for gpu_status and gpu_stop. Spends USDG from the vault.",
   spends: true,
+  local: true,
   inputSchema: {
     offer_id: z.string().min(3).describe("offer_id from gpu_quote"),
     duration_minutes: z.number().int().positive().max(10_080),
@@ -88,6 +92,7 @@ export const runJob = tool({
   description:
     "Run one AI job (image, text or embeddings) on a per-job marketplace such as idlex or TensorGrid's pay-per-output models. You set the most you will pay; Meterra gets the exact price first and refuses anything above it. idlex charges only after the result is verified. Spends USDG.",
   spends: true,
+  local: true,
   inputSchema: {
     marketplace: z.enum(["idlex", "tensorgrid"]),
     kind: z.enum(["image", "text", "embed"]),
@@ -116,6 +121,7 @@ export const gpuStatus = tool({
   description:
     "Status of a rental or job started with gpu_rent or run_job: the marketplace's state, SSH connection details, time billed so far, job output, and the vault's on-chain record. Moves no money.",
   spends: false,
+  local: true,
   inputSchema: { transaction_id: z.string().min(3) },
   annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: true },
   run: (s, a) => s.status({ transactionId: a.transaction_id }),
@@ -127,6 +133,7 @@ export const gpuStop = tool({
   description:
     "Stop an active rental. Meterra stops it at the marketplace, reconciles billed against delivered time, writes a receipt and closes the vault job so unused committed funds return to the vault. Save your work first: the machine is shut down.",
   spends: true,
+  local: true,
   inputSchema: {
     transaction_id: z.string().min(3),
     agent_seconds: z.number().int().nonnegative().optional().describe("Seconds your workload actually ran, as evidence for reconciliation"),
@@ -141,6 +148,7 @@ export const receipts = tool({
   description:
     "Standard receipts for your purchases: what was committed and paid, delivered time, reconciliation result, fee, and whether the receipt matches the hash recorded on chain. Give a transaction_id, a vault job_id, or nothing for the latest. Moves no money.",
   spends: false,
+  local: false,
   inputSchema: {
     transaction_id: z.string().optional(),
     vault: address.optional(),
@@ -157,6 +165,7 @@ export const vault = tool({
   description:
     "The vault's balance, what is committed, the owner's limits (hourly price, per job, daily, concurrent jobs), what is left today, approved marketplaces, GPUs and payment addresses, and how much this agent can spend right now. Moves no money.",
   spends: false,
+  local: false,
   inputSchema: { vault: address.optional(), agent: address.optional() },
   annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
   run: (s, a) => s.vault({ vault: a.vault, agent: a.agent }),

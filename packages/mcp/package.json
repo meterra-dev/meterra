@@ -10,15 +10,28 @@
     "url": "git+https://github.com/meterra-dev/meterra.git",
     "directory": "packages/mcp"
   },
-  "keywords": ["mcp", "gpu", "agents", "robinhood-chain", "usdg", "x402", "compute"],
+  "keywords": [
+    "mcp",
+    "gpu",
+    "agents",
+    "robinhood-chain",
+    "usdg",
+    "x402",
+    "compute"
+  ],
   "bin": {
     "meterra": "dist/cli.js"
   },
   "exports": {
     "./service": "./src/service.ts",
-    "./tools": "./src/tools.ts"
+    "./tools": "./src/tools.ts",
+    "./server": "./src/server.ts",
+    "./format": "./src/format.ts"
   },
-  "files": ["dist", "README.md"],
+  "files": [
+    "dist",
+    "README.md"
+  ],
   "engines": {
     "node": ">=20.10"
   },

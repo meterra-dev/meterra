@@ -5,10 +5,10 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { getAddress, type Address } from "viem";
 import { buildTransferAuthorization, readJob, readVault } from "@meterra/core";
-import { MeterraService, ServiceError } from "../src/service.js";
-import { MemoryStore } from "../src/store.js";
-import { TOOLS, callTool } from "../src/tools.js";
-import { chainReady, fakeFetch, startChain } from "./helpers.js";
+import { MeterraService, ServiceError } from "../src/service";
+import { MemoryStore } from "../src/store";
+import { TOOLS, callTool } from "../src/tools";
+import { chainReady, fakeFetch, startChain } from "./helpers";
 
 const LATENS_TREASURY = getAddress("0x1234567890abcdef1234567890abcdef12345678");
 const IDLEX_HOLDER_VAULT = getAddress("0xabcdefabcdefabcdefabcdefabcdefabcdefabcd");

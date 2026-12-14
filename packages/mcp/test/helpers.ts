@@ -1,4 +1,4 @@
-import { spawn, type ChildProcess } from "node:child_process";
+import { execSync, spawn, type ChildProcess } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
@@ -15,7 +15,15 @@ import {
 import { privateKeyToAccount } from "viem/accounts";
 import { gpuId, marketplaceId, meterraFactoryAbi, meterraVaultAbi, vaultsOf } from "@meterra/core";
 
-export const ANVIL = [join(homedir(), ".foundry/bin/anvil"), "/usr/local/bin/anvil"].find((p) => existsSync(p));
+export const ANVIL = [join(homedir(), ".foundry/bin/anvil"), "/usr/local/bin/anvil"].find((p) => existsSync(p)) ?? onPath("anvil");
+
+function onPath(bin: string): string | undefined {
+  try {
+    return execSync(`command -v ${bin}`, { encoding: "utf8" }).trim() || undefined;
+  } catch {
+    return undefined;
+  }
+}
 const OUT = join(__dirname, "../../../contracts/out");
 export const chainReady = !!ANVIL && existsSync(join(OUT, "MeterraFactory.sol/MeterraFactory.json"));
 

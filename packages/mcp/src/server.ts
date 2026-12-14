@@ -1,8 +1,8 @@
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
-import type { MeterraService } from "./service.js";
-import { TOOLS, callTool } from "./tools.js";
-import { toJson } from "./format.js";
+import type { MeterraService } from "./service";
+import { TOOLS, callTool } from "./tools";
+import { toJson } from "./format";
 
 export const SERVER_INFO = { name: "meterra", version: "0.1.0" } as const;
 
@@ -19,18 +19,18 @@ export function createMcpServer(service: MeterraService): McpServer {
       def.name,
       {
         title: def.title,
-        description: service.hosted && def.spends ? `${def.description} On this hosted server it explains how to run it locally instead, since spending needs your agent key.` : def.description,
+        description: service.hosted && def.local ? `${def.description} On this hosted server it explains how to run it locally instead, since it needs your agent key or local records.` : def.description,
         inputSchema: def.inputSchema as z.ZodRawShape,
         annotations: { title: def.title, ...def.annotations },
       },
       async (args: unknown) => {
-        if (service.hosted && def.spends) {
+        if (service.hosted && def.local) {
           return {
             content: [
               {
                 type: "text" as const,
                 text: toJson({
-                  error: "This hosted Meterra server is read-only.",
+                  error: "This tool runs only next to your agent; this hosted Meterra server is read-only.",
                   code: "local_only",
                   hint: "Run the Meterra MCP server next to your agent with your agent key: npx -y meterra. Setup guide: https://github.com/meterra-dev/meterra#connect-an-agent",
                 }),
