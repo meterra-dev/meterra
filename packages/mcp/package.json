@@ -1,0 +1,42 @@
+{
+  "name": "meterra",
+  "version": "0.1.0",
+  "description": "Meterra MCP server and CLI: let AI agents buy GPU compute across marketplaces within owner-set USDG budgets on Robinhood Chain.",
+  "type": "module",
+  "license": "MIT",
+  "homepage": "https://github.com/meterra-dev/meterra#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/meterra-dev/meterra.git",
+    "directory": "packages/mcp"
+  },
+  "keywords": ["mcp", "gpu", "agents", "robinhood-chain", "usdg", "x402", "compute"],
+  "bin": {
+    "meterra": "dist/cli.js"
+  },
+  "exports": {
+    "./service": "./src/service.ts",
+    "./tools": "./src/tools.ts"
+  },
+  "files": ["dist", "README.md"],
+  "engines": {
+    "node": ">=20.10"
+  },
+  "scripts": {
+    "build": "tsup",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.0",
+    "viem": "^2.38.0",
+    "zod": "^4.1.0"
+  },
+  "devDependencies": {
+    "@meterra/core": "0.1.0",
+    "@types/node": "^22.10.0",
+    "tsup": "^8.5.0",
+    "typescript": "^5.7.0",
+    "vitest": "^3.2.0"
+  }
+}

@@ -443,6 +443,18 @@ export class TensorGridConnector extends BaseConnector {
     };
   }
 
+  async priceJob(spec: JobSpec): Promise<{ amount: bigint; payTo: Address }> {
+    const res = await this.http.request({
+      method: "POST",
+      path: `/api/v1/x402/${encodeURIComponent(spec.model)}`,
+      body: { prompt: spec.prompt, ...spec.params },
+      allow: [402],
+    });
+    const accept = parse402(res.data, res.headers).find((a) => a.scheme === "exact");
+    if (res.status !== 402 || !accept) throw new MarketplaceError("tensorgrid", "No price offered for this model", res.status, null, false);
+    return { amount: accept.amount, payTo: accept.payTo };
+  }
+
   private async getJobStatus(handle: ExecutionHandle): Promise<ExecutionStatus> {
     const res = await this.http.request({ path: `/api/v1/jobs/${encodeURIComponent(handle.nativeId)}` });
     const j = asRecord(res.data);

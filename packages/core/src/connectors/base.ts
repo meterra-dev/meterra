@@ -232,6 +232,8 @@ export interface Connector {
   /** Pays through `payer` and starts the rental. */
   createRental(quote: Quote, request: QuoteRequest, payer: Payer): Promise<ExecutionHandle>;
   submitJob(spec: JobSpec, payer: Payer): Promise<{ handle: ExecutionHandle; amount: bigint | null }>;
+  /** Exact price of a job before paying, from the marketplace's 402 answer. */
+  priceJob?(spec: JobSpec): Promise<{ amount: bigint; payTo: Address }>;
   getStatus(handle: ExecutionHandle): Promise<ExecutionStatus>;
   stopJob(handle: ExecutionHandle): Promise<StopResult>;
   getPaymentStatus(handle: ExecutionHandle): Promise<{ state: "pending" | "settled" | "refunded" | "unknown"; detail: string }>;

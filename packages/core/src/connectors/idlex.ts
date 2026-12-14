@@ -239,6 +239,14 @@ export class IdlexConnector extends BaseConnector {
     return { handle: this.jobHandle(id), amount: accept.amount };
   }
 
+  async priceJob(spec: JobSpec): Promise<{ amount: bigint; payTo: Hex }> {
+    const body = { spec: IdlexConnector.toIdlexSpec(spec), prefer: "cheapest" };
+    const res = await this.http.request({ method: "POST", path: "/api/network/x402/jobs", body, allow: [402] });
+    const accept = parse402(res.data, res.headers).find((a) => a.scheme === "exact");
+    if (res.status !== 402 || !accept) throw new MarketplaceError("idlex", "No price offered for this job", res.status, null, false);
+    return { amount: accept.amount, payTo: accept.payTo };
+  }
+
   private jobHandle(id: string): ExecutionHandle {
     return { marketplace: "idlex", kind: "job", nativeId: id, startedAt: new Date().toISOString() };
   }

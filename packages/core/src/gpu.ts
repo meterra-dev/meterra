@@ -46,7 +46,13 @@ const CATALOG: CatalogEntry[] = [
   { key: "V100", name: "NVIDIA V100", vramGb: 32, generation: "Volta", indexed: false, match: /\bV100\b/ },
   { key: "T4", name: "NVIDIA T4", vramGb: 16, generation: "Turing", indexed: false, match: /\bT4\b/ },
   { key: "MI300X", name: "AMD MI300X", vramGb: 192, generation: "CDNA 3", indexed: false, match: /\bMI300X\b/ },
+  // Not a GPU: the id an owner approves to allow per-job marketplaces, where the buyer does not pick
+  // the hardware. Its pattern never matches a marketplace label.
+  { key: "JOB", name: "Per-job compute", vramGb: null, generation: null, indexed: false, match: /(?!)/ },
 ];
+
+/** Key of the pseudo model used for per-job purchases. */
+export const PER_JOB_GPU = "JOB";
 
 /** The five GPU categories the brief names for the first pricing index. */
 export const INDEX_GPUS = ["H100", "A100", "H200", "L40S", "RTX 4090"] as const;
