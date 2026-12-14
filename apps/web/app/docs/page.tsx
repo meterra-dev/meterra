@@ -93,8 +93,9 @@ export default function Docs() {
               and GPU models the agent may buy.
             </li>
             <li>
-              <strong>Approve payment addresses.</strong> Each address belongs to one marketplace and becomes payable after the
-              waiting period, one day by default. During first setup the dashboard lets you add them without waiting.
+              <strong>Approve payment addresses.</strong> Each address belongs to one marketplace and can be paid as soon as you add
+              it. If you want time to catch a mistake, set a waiting period on the Controls tab; addresses added after that wait that
+              long before they can be paid.
             </li>
             <li>
               <strong>Add the agent.</strong> Enter the agent&apos;s address and an allowance: the most it may commit in total before

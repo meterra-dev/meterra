@@ -16,7 +16,7 @@ const LIMITS: { label: string; value: string; unit: string }[] = [
   { label: "Per job", value: "50.00", unit: "USDG" },
   { label: "Per day", value: "120.00", unit: "USDG" },
   { label: "At once", value: "3", unit: "jobs" },
-  { label: "New address", value: "24", unit: "hours before it can be paid" },
+  { label: "Agent allowance", value: "200.00", unit: "USDG in total" },
 ];
 
 const MARKETS = [

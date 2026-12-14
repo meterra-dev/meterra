@@ -25,6 +25,35 @@ contract MeterraVaultTest is BaseTest {
         assertEq(vault.available(), 1_005 * USDG);
     }
 
+    function test_NewVaultPaysNewAddressesInstantly() public {
+        vm.startPrank(owner);
+        MeterraVault fresh = factory.createVault(owner);
+        assertEq(fresh.destinationDelay(), 0);
+        usdg.approve(address(fresh), type(uint256).max);
+        fresh.deposit(100 * USDG);
+        fresh.setPolicy(MeterraVault.Policy(uint128(4 * USDG), uint128(50 * USDG), uint128(120 * USDG), 3));
+        bytes32[] memory markets = new bytes32[](1);
+        markets[0] = TENSORGRID;
+        fresh.setMarketplaces(markets, true);
+        bytes32[] memory gpus = new bytes32[](1);
+        gpus[0] = H100;
+        fresh.setGpus(gpus, true);
+        fresh.setAgent(agentA, true, uint128(50 * USDG));
+        address payTo = makeAddr("instant");
+        fresh.proposeDestination(payTo, TENSORGRID);
+        vm.stopPrank();
+
+        // Same block: the address can be paid at once.
+        assertTrue(fresh.isDestinationActive(payTo, TENSORGRID));
+        MeterraVault.OpenJobParams memory p = _params(uint128(10 * USDG));
+        p.destination = payTo;
+        vm.startPrank(agentA);
+        uint256 jobId = fresh.openJob(p);
+        fresh.pay(jobId, uint128(2 * USDG));
+        vm.stopPrank();
+        assertEq(usdg.balanceOf(payTo), 2 * USDG);
+    }
+
     function test_DepositZeroReverts() public {
         vm.prank(owner);
         vm.expectRevert(MeterraVault.ZeroAmount.selector);

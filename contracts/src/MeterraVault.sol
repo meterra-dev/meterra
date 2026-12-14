@@ -100,7 +100,7 @@ contract MeterraVault is IERC1271, ReentrancyGuard {
     /// @notice Longest waiting period an owner may set for new payment destinations.
     uint64 public constant MAX_DESTINATION_DELAY = 30 days;
     /// @notice Waiting period a new vault starts with.
-    uint64 public constant DEFAULT_DESTINATION_DELAY = 1 days;
+    uint64 public constant DEFAULT_DESTINATION_DELAY = 0;
 
     bytes4 private constant ERC1271_MAGIC = 0x1626ba7e;
     bytes4 private constant ERC1271_INVALID = 0xffffffff;

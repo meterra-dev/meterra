@@ -30,7 +30,7 @@ contract MeterraFactoryTest is BaseTest {
         assertEq(factory.vaultAt(1), address(second));
         assertEq(second.owner(), owner);
         assertEq(address(second.usdg()), address(usdg));
-        assertEq(second.destinationDelay(), 1 days);
+        assertEq(second.destinationDelay(), 0);
     }
 
     function test_CreateVaultRejectsZeroOwner() public {

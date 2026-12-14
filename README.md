@@ -25,7 +25,7 @@ Meterra sits between AI agents, their owners and existing GPU marketplaces (Tens
 
 ## How it works
 
-1. The owner creates a vault, deposits USDG, sets limits (highest hourly price, most per job, daily limit, jobs at once), and approves marketplaces, GPU models and payment addresses. New payment addresses wait a day before they can be paid.
+1. The owner creates a vault, deposits USDG, sets limits (highest hourly price, most per job, daily limit, jobs at once), and approves marketplaces, GPU models and payment addresses. New payment addresses can be paid at once, or after a waiting period the owner chooses.
 2. The owner adds an agent address with an allowance.
 3. The agent runs `npx -y meterra` with its own key. It calls `gpu_quote`, then `gpu_rent` or `run_job`. Meterra checks the policy, commits the amount in the vault, pays the marketplace's approved address and starts the work.
 4. `gpu_stop` reconciles billed time against what was observed, writes a receipt, stores its hash in the vault job and returns unused funds.

@@ -364,7 +364,7 @@ function DestinationsPanel({ vault, disabled, run, send }: { vault: VaultView; d
           }}
         >
           <div className="entry-pair">
-            <MoneyField label="Waiting period for new addresses" unit="hours" inputMode="numeric" value={delay} onChange={setDelay} error={delayErr} hint="Applies to addresses added after you change it. 24 is a good default." />
+            <MoneyField label="Waiting period for new addresses" unit="hours" inputMode="numeric" value={delay} onChange={setDelay} error={delayErr} hint="Optional. 0 means new addresses can be paid at once. Applies to addresses added after you change it." />
           </div>
           <div className="action-line">
             <button type="submit" className="pill pill-quiet pill-small" disabled={!!delayErr || Number(delay) === hours}>
