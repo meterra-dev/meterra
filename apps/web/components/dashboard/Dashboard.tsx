@@ -1,0 +1,479 @@
+"use client";
+
+import Link from "next/link";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { encodeFunctionData, formatUnits, getAddress, isAddress, type Address, type Hex } from "viem";
+import { USDG_ADDRESS, meterraFactoryAbi, meterraVaultAbi } from "@meterra/core";
+import { CHAIN, clients, currentAccount, ensureChain, explainError, getProvider, requestAccount, shortAddress, store, txUrl } from "@/lib/wallet";
+import { Overview } from "./Overview";
+import { Activity } from "./Activity";
+import { Controls, type VaultCall } from "./Controls";
+import { Agents } from "./Agents";
+import { TextField, addressError } from "./ui";
+import type { JobView, Runner, VaultView } from "./types";
+
+type Tab = "overview" | "activity" | "controls" | "agents";
+const TABS: { id: Tab; label: string }[] = [
+  { id: "overview", label: "Overview" },
+  { id: "activity", label: "Activity" },
+  { id: "controls", label: "Controls" },
+  { id: "agents", label: "Agents" },
+];
+
+type Toast = { kind: "pending" | "done" | "error"; text: string; hash?: Hex } | null;
+
+const ERC20 = [
+  { type: "function", name: "balanceOf", stateMutability: "view", inputs: [{ name: "a", type: "address" }], outputs: [{ type: "uint256" }] },
+  { type: "function", name: "allowance", stateMutability: "view", inputs: [{ name: "o", type: "address" }, { name: "s", type: "address" }], outputs: [{ type: "uint256" }] },
+  { type: "function", name: "approve", stateMutability: "nonpayable", inputs: [{ name: "s", type: "address" }, { name: "v", type: "uint256" }], outputs: [{ type: "bool" }] },
+] as const;
+
+export function Dashboard({ factory }: { factory: Address | null }) {
+  const [account, setAccount] = useState<Address | null>(null);
+  const [connecting, setConnecting] = useState(false);
+  const [connectError, setConnectError] = useState<string | null>(null);
+  const [vaultAddress, setVaultAddress] = useState<Address | null>(null);
+  const [ownedVaults, setOwnedVaults] = useState<Address[] | null>(null);
+  const [vault, setVault] = useState<VaultView | null>(null);
+  const [vaultError, setVaultError] = useState<string | null>(null);
+  const [jobs, setJobs] = useState<JobView[] | null>(null);
+  const [jobsError, setJobsError] = useState<string | null>(null);
+  const [walletUsdg, setWalletUsdg] = useState<string | null>(null);
+  const [tab, setTab] = useState<Tab>("overview");
+  const [toast, setToast] = useState<Toast>(null);
+  const [lookup, setLookup] = useState("");
+  const [lookupTouched, setLookupTouched] = useState(false);
+  const toastTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
+
+  const isOwner = !!(account && vault && vault.owner.toLowerCase() === account.toLowerCase());
+
+  // Restore a wallet that is already connected, and a vault chosen earlier.
+  useEffect(() => {
+    void currentAccount().then((a) => a && setAccount(a)).catch(() => undefined);
+    const saved = store.get("meterra.vault");
+    if (saved && isAddress(saved)) setVaultAddress(getAddress(saved));
+    const provider = getProvider();
+    if (!provider?.on) return;
+    const onAccounts = (accounts: string[]) => setAccount(accounts[0] ? getAddress(accounts[0]) : null);
+    provider.on("accountsChanged", onAccounts as never);
+    return () => provider.removeListener?.("accountsChanged", onAccounts as never);
+  }, []);
+
+  const loadVault = useCallback(async (address: Address, quiet = false) => {
+    if (!quiet) setVaultError(null);
+    try {
+      const res = await fetch(`/api/v1/vaults/${address}`, { cache: "no-store" });
+      const body = await res.json();
+      if (!res.ok) throw new Error(body?.error ?? `Could not read the vault (${res.status}).`);
+      setVault(body as VaultView);
+      setVaultError(null);
+    } catch (error) {
+      if (!quiet) {
+        setVault(null);
+        setVaultError((error as Error).message);
+      }
+    }
+    try {
+      const res = await fetch(`/api/v1/vaults/${address}/jobs?limit=50`, { cache: "no-store" });
+      const body = await res.json();
+      if (!res.ok) throw new Error(body?.error ?? `Could not read jobs (${res.status}).`);
+      setJobs(body.jobs as JobView[]);
+      setJobsError(null);
+    } catch (error) {
+      if (!quiet) setJobsError((error as Error).message);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!vaultAddress) return;
+    setVault(null);
+    setJobs(null);
+    void loadVault(vaultAddress);
+    const t = setInterval(() => void loadVault(vaultAddress, true), 30_000);
+    return () => clearInterval(t);
+  }, [vaultAddress, loadVault]);
+
+  // Find the connected wallet's vaults and its USDG balance.
+  useEffect(() => {
+    if (!account) {
+      setOwnedVaults(null);
+      setWalletUsdg(null);
+      return;
+    }
+    let cancelled = false;
+    (async () => {
+      try {
+        await ensureChain();
+        const { public: pub } = clients(account);
+        const usdg = USDG_ADDRESS[CHAIN.id];
+        if (usdg) {
+          const bal = await pub.readContract({ address: usdg, abi: ERC20, functionName: "balanceOf", args: [account] });
+          if (!cancelled) setWalletUsdg(formatUnits(bal, 6));
+        }
+        if (factory) {
+          const list = await pub.readContract({ address: factory, abi: meterraFactoryAbi, functionName: "vaultsOf", args: [account] });
+          if (cancelled) return;
+          setOwnedVaults([...list]);
+          if (list.length > 0 && !store.get("meterra.vault")) selectVault(list[list.length - 1]!);
+        } else if (!cancelled) {
+          setOwnedVaults([]);
+        }
+      } catch (error) {
+        if (!cancelled) setConnectError(explainError(error));
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [account, factory]);
+
+  function selectVault(address: Address | null) {
+    setVaultAddress(address);
+    store.set("meterra.vault", address);
+    setTab("overview");
+  }
+
+  async function connect() {
+    setConnecting(true);
+    setConnectError(null);
+    try {
+      const a = await requestAccount();
+      await ensureChain();
+      setAccount(getAddress(a));
+    } catch (error) {
+      setConnectError(explainError(error));
+    } finally {
+      setConnecting(false);
+    }
+  }
+
+  function showToast(t: Toast, ms?: number) {
+    clearTimeout(toastTimer.current);
+    setToast(t);
+    if (ms) toastTimer.current = setTimeout(() => setToast(null), ms);
+  }
+
+  const run: Runner = async (label, action) => {
+    showToast({ kind: "pending", text: `${label}: confirm in your wallet.` });
+    try {
+      if (account) await ensureChain();
+      const hash = await action();
+      if (hash) {
+        showToast({ kind: "pending", text: `${label}: waiting for Robinhood Chain to confirm.`, hash });
+        const receipt = await clients(account!).public.waitForTransactionReceipt({ hash });
+        if (receipt.status !== "success") throw new Error("The transaction failed on chain. Nothing changed.");
+        showToast({ kind: "done", text: `${label}: done.`, hash }, 8000);
+      } else {
+        showToast({ kind: "done", text: `${label}: done.` }, 6000);
+      }
+      if (vaultAddress) void loadVault(vaultAddress, true);
+      if (account) {
+        const usdg = USDG_ADDRESS[CHAIN.id];
+        if (usdg) void clients(account).public.readContract({ address: usdg, abi: ERC20, functionName: "balanceOf", args: [account] }).then((b) => setWalletUsdg(formatUnits(b, 6)));
+      }
+      return true;
+    } catch (error) {
+      showToast({ kind: "error", text: explainError(error) });
+      return false;
+    }
+  };
+
+  /** Sends owner calls to the vault: one call directly, several as one multicall transaction. */
+  const send = async (calls: VaultCall[]): Promise<Hex> => {
+    if (!account || !vaultAddress) throw new Error("Connect the owner wallet first.");
+    const { wallet, public: pub } = clients(account);
+    const resolved = calls;
+    if (resolved.length === 1) {
+      const { request } = await pub.simulateContract({
+        account,
+        address: vaultAddress,
+        abi: meterraVaultAbi,
+        functionName: resolved[0]!.functionName as never,
+        args: resolved[0]!.args as never,
+      });
+      return wallet.writeContract(request);
+    }
+    const data = resolved.map((c) => encodeFunctionData({ abi: meterraVaultAbi, functionName: c.functionName as never, args: c.args as never }));
+    const { request } = await pub.simulateContract({ account, address: vaultAddress, abi: meterraVaultAbi, functionName: "multicall", args: [data] });
+    return wallet.writeContract(request);
+  };
+
+  const deposit = async (amount: bigint): Promise<Hex> => {
+    if (!account || !vaultAddress) throw new Error("Connect the owner wallet first.");
+    const usdg = USDG_ADDRESS[CHAIN.id]!;
+    const { wallet, public: pub } = clients(account);
+    const allowance = await pub.readContract({ address: usdg, abi: ERC20, functionName: "allowance", args: [account, vaultAddress] });
+    if (allowance < amount) {
+      showToast({ kind: "pending", text: "Deposit USDG: first allow the vault to take this amount from your wallet." });
+      const approveHash = await wallet.writeContract({ address: usdg, abi: ERC20, functionName: "approve", args: [vaultAddress, amount] });
+      showToast({ kind: "pending", text: "Deposit USDG: waiting for the approval to confirm.", hash: approveHash });
+      await pub.waitForTransactionReceipt({ hash: approveHash });
+      showToast({ kind: "pending", text: "Deposit USDG: now confirm the deposit in your wallet." });
+    }
+    const { request } = await pub.simulateContract({ account, address: vaultAddress, abi: meterraVaultAbi, functionName: "deposit", args: [amount] });
+    return wallet.writeContract(request);
+  };
+
+  const createVault = async (): Promise<Hex> => {
+    if (!account || !factory) throw new Error("Connect a wallet first.");
+    const { wallet, public: pub } = clients(account);
+    const { request } = await pub.simulateContract({ account, address: factory, abi: meterraFactoryAbi, functionName: "createVault", args: [account] });
+    return wallet.writeContract(request);
+  };
+
+  const afterCreate = async () => {
+    if (!account || !factory) return;
+    const list = await clients(account).public.readContract({ address: factory, abi: meterraFactoryAbi, functionName: "vaultsOf", args: [account] });
+    setOwnedVaults([...list]);
+    if (list.length) {
+      selectVault(list[list.length - 1]!);
+      setTab("controls");
+    }
+  };
+
+  // ------------------------------------------------------------------ render
+
+  const lookupErr = addressError(lookup);
+
+  return (
+    <div className="app">
+      <header className="app-bar">
+        <div className="wrap">
+          <div className="left">
+            <Link href="/" className="logo-link" aria-label="Meterra home">
+              <img className="logo-full" src="/logo-paper.svg" alt="Meterra" width={154} height={28} />
+              <img className="logo-mark" src="/mark.svg" alt="Meterra" width={29} height={28} />
+            </Link>
+            <span className="net">
+              <span className="dot" aria-hidden="true" />
+              <span className="net-name">{CHAIN.name}</span>
+            </span>
+          </div>
+          {account ? (
+            <button
+              type="button"
+              className="wallet-chip"
+              title="Disconnect this wallet from the dashboard"
+              aria-label={`Disconnect wallet ${account}`}
+              onClick={() => {
+                setAccount(null);
+                setOwnedVaults(null);
+              }}
+            >
+              <span className="addr">{shortAddress(account)}</span>
+              <span className="muted hide-sm" style={{ fontSize: 13 }}>
+                Disconnect
+              </span>
+            </button>
+          ) : (
+            <button type="button" className="btn btn-flare btn-sm" onClick={() => void connect()} disabled={connecting}>
+              {connecting ? "Connecting..." : "Connect wallet"}
+            </button>
+          )}
+        </div>
+      </header>
+
+      <main id="main" className="wrap app-main">
+        {!vaultAddress && (
+          <div className="center-panel">
+            {!account ? (
+              <>
+                <h1>Open your vault</h1>
+                <p className="lead">Connect the wallet that owns your vault to fund it, set its limits and add agents.</p>
+                <div className="actions-row" style={{ marginTop: 24 }}>
+                  <button type="button" className="btn btn-flare" onClick={() => void connect()} disabled={connecting}>
+                    {connecting ? "Connecting..." : "Connect wallet"}
+                  </button>
+                  <Link href="/docs#vault" className="btn">
+                    How vaults work
+                  </Link>
+                </div>
+              </>
+            ) : ownedVaults === null ? (
+              <div aria-busy="true">
+                <div className="skeleton" style={{ height: 44, width: "70%" }} />
+                <div className="skeleton" style={{ height: 18, width: "90%", marginTop: 16 }} />
+              </div>
+            ) : !factory ? (
+              <>
+                <h1>Vault creation is not open yet</h1>
+                <p className="lead">
+                  The Meterra contracts are not deployed on {CHAIN.name} yet, so new vaults cannot be created. You can still open
+                  any existing vault by its address below.
+                </p>
+              </>
+            ) : ownedVaults.length === 0 ? (
+              <>
+                <h1>Create your vault</h1>
+                <p className="lead">
+                  Your vault is a contract on {CHAIN.name} that only this wallet controls. Creating it costs a small network fee in
+                  ETH. You will set limits and add agents next.
+                </p>
+                <div className="actions-row" style={{ marginTop: 24 }}>
+                  <button
+                    type="button"
+                    className="btn btn-flare"
+                    onClick={async () => {
+                      const ok = await run("Create the vault", createVault);
+                      if (ok) await afterCreate();
+                    }}
+                  >
+                    Create vault
+                  </button>
+                </div>
+              </>
+            ) : (
+              <>
+                <h1>Your vaults</h1>
+                <ul className="list">
+                  {ownedVaults.map((v) => (
+                    <li key={v}>
+                      <span className="addr">{v}</span>
+                      <button type="button" className="btn btn-sm" onClick={() => selectVault(v)}>
+                        Open
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </>
+            )}
+            {connectError && (
+              <p className="field-error" role="alert" style={{ marginTop: 16, fontSize: 15 }}>
+                {connectError}
+              </p>
+            )}
+
+            <p className="divider-text">or view any vault</p>
+            <form
+              className="form"
+              onSubmit={(e) => {
+                e.preventDefault();
+                setLookupTouched(true);
+                if (lookupErr) return;
+                selectVault(getAddress(lookup));
+                setLookup("");
+                setLookupTouched(false);
+              }}
+            >
+              <TextField label="Vault address" value={lookup} onChange={setLookup} placeholder="0x..." error={lookupTouched ? lookupErr : null} hint="Anyone can read a vault; only its owner can change it." />
+              <div className="actions-row">
+                <button type="submit" className="btn btn-sm">
+                  View vault
+                </button>
+              </div>
+            </form>
+          </div>
+        )}
+
+        {vaultAddress && (
+          <>
+            <div>
+              <h1>{isOwner ? "Your vault" : "Vault"}</h1>
+              <div className="vault-line">
+                <span className="addr">{vaultAddress}</span>
+                {vault && !isOwner && <span>Owned by {shortAddress(vault.owner)}. {account ? "You are not the owner, so this is read only." : "Connect the owner wallet to make changes."}</span>}
+                <button type="button" className="btn btn-ghost btn-sm" onClick={() => selectVault(null)}>
+                  Switch vault
+                </button>
+              </div>
+            </div>
+
+            {vaultError && (
+              <div className="panel" style={{ marginTop: 24 }} role="alert">
+                <h2>Could not open this vault</h2>
+                <p className="help">{vaultError}</p>
+                <div className="actions-row" style={{ marginTop: 16 }}>
+                  <button type="button" className="btn btn-sm" onClick={() => void loadVault(vaultAddress)}>
+                    Try again
+                  </button>
+                  <button type="button" className="btn btn-ghost btn-sm" onClick={() => selectVault(null)}>
+                    Choose another vault
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {!vaultError && !vault && (
+              <div className="grid-2" aria-busy="true">
+                <div className="panel">
+                  <div className="skeleton" style={{ height: 22, width: "40%" }} />
+                  <div className="skeleton" style={{ height: 64, width: "70%", marginTop: 18 }} />
+                  <div className="skeleton" style={{ height: 10, marginTop: 28 }} />
+                  <div className="skeleton" style={{ height: 10, marginTop: 22 }} />
+                </div>
+                <div className="panel">
+                  <div className="skeleton" style={{ height: 22, width: "30%" }} />
+                  {[0, 1, 2, 3].map((i) => (
+                    <div key={i} className="skeleton" style={{ height: 18, marginTop: 18 }} />
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {vault && (
+              <>
+                <nav className="section-tabs" aria-label="Vault sections">
+                  {TABS.map((t) => (
+                    <button key={t.id} type="button" className="chip" aria-pressed={tab === t.id} onClick={() => setTab(t.id)}>
+                      {t.label}
+                    </button>
+                  ))}
+                </nav>
+                {tab === "overview" && (
+                  <Overview
+                    vault={vault}
+                    jobs={jobsError ? [] : jobs}
+                    isOwner={isOwner}
+                    run={run}
+                    onTab={setTab}
+                    onFreeze={(f) => send([{ functionName: f ? "freeze" : "unfreeze", args: [] }])}
+                  />
+                )}
+                {tab === "activity" && (
+                  <Activity jobs={jobs} error={jobsError} isOwner={isOwner} run={run} onClose={(id) => send([{ functionName: "closeJob", args: [BigInt(id), 0, `0x${"00".repeat(32)}`] }])} />
+                )}
+                {tab === "controls" && <Controls vault={vault} isOwner={isOwner} account={account} run={run} send={send} deposit={deposit} walletBalance={walletUsdg} />}
+                {tab === "agents" && <Agents vault={vault} isOwner={isOwner} run={run} send={send} />}
+                <nav className="bottom-nav" aria-label="Vault sections">
+                  {TABS.map((t) => (
+                    <button key={t.id} type="button" aria-current={tab === t.id ? "page" : undefined} onClick={() => setTab(t.id)}>
+                      <TabIcon id={t.id} />
+                      {t.label}
+                    </button>
+                  ))}
+                </nav>
+              </>
+            )}
+          </>
+        )}
+      </main>
+
+      {toast && (
+        <div className={toast.kind === "error" ? "toast error" : "toast"} role={toast.kind === "error" ? "alert" : "status"} aria-live="polite">
+          <span>
+            {toast.text}{" "}
+            {toast.hash && (
+              <a href={txUrl(toast.hash)} target="_blank" rel="noopener">
+                View transaction
+              </a>
+            )}
+          </span>
+          {toast.kind !== "pending" && (
+            <button type="button" aria-label="Dismiss" onClick={() => setToast(null)}>
+              ×
+            </button>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function TabIcon({ id }: { id: Tab }) {
+  const common = { width: 20, height: 20, viewBox: "0 0 20 20", fill: "none", stroke: "currentColor", strokeWidth: 1.8, strokeLinecap: "round" as const, "aria-hidden": true };
+  if (id === "overview") return <svg {...common}><path d="M3 15a7 7 0 0 1 14 0" /><path d="M10 15l3.5-4" /></svg>;
+  if (id === "activity") return <svg {...common}><path d="M4 5h12M4 10h12M4 15h8" /></svg>;
+  if (id === "controls") return <svg {...common}><path d="M4 6h7M15 6h1M4 14h1M9 14h7" /><circle cx="13" cy="6" r="2" /><circle cx="7" cy="14" r="2" /></svg>;
+  return <svg {...common}><circle cx="10" cy="7" r="3" /><path d="M4 17a6 6 0 0 1 12 0" /></svg>;
+}
