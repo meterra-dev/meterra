@@ -1,5 +1,5 @@
-import { costForSeconds } from "./money.js";
-import type { Billing } from "./types.js";
+import { costForSeconds } from "./money";
+import type { Billing } from "./types";
 
 /**
  * Evidence about one job, from each source the brief lists (section 9.1). Every field is optional:

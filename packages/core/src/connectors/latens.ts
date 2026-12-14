@@ -1,8 +1,8 @@
 import type { Address, Hex } from "viem";
-import { findGpu, normalizeGpu } from "../gpu.js";
-import { MARKETPLACES } from "../marketplaces.js";
-import { unitsToNumber, usdToUnits } from "../money.js";
-import { feeFor } from "../fees.js";
+import { findGpu, normalizeGpu } from "../gpu";
+import { MARKETPLACES } from "../marketplaces";
+import { unitsToNumber, usdToUnits } from "../money";
+import { feeFor } from "../fees";
 import type {
   Capabilities,
   ConnectorHealth,
@@ -14,9 +14,9 @@ import type {
   Quote,
   QuoteRequest,
   StopResult,
-} from "../types.js";
-import { BaseConnector, HttpClient, MarketplaceError, asArray, asRecord, base64Json, num, str, type FetchLike, type Payer } from "./base.js";
-import { readAmount } from "./tensorgrid.js";
+} from "../types";
+import { BaseConnector, HttpClient, MarketplaceError, asArray, asRecord, base64Json, num, str, type FetchLike, type Payer } from "./base";
+import { readAmount } from "./tensorgrid";
 
 const READY_REFUND_MINUTES = 30;
 

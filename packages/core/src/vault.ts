@@ -9,11 +9,11 @@ import {
   parseEventLogs,
   toHex,
 } from "viem";
-import { meterraFactoryAbi, meterraVaultAbi } from "./abi.js";
-import { gpuFromId, gpuId } from "./gpu.js";
-import { marketplaceFromId, marketplaceId, type MarketplaceSlug } from "./marketplaces.js";
-import type { Payer } from "./connectors/base.js";
-import type { VaultPolicyState } from "./policy.js";
+import { meterraFactoryAbi, meterraVaultAbi } from "./abi";
+import { gpuFromId, gpuId } from "./gpu";
+import { marketplaceFromId, marketplaceId, type MarketplaceSlug } from "./marketplaces";
+import type { Payer } from "./connectors/base";
+import type { VaultPolicyState } from "./policy";
 
 export const JOB_STATUS = ["None", "Open", "Closed", "Settled", "Disputed"] as const;
 export type JobStatus = (typeof JOB_STATUS)[number];

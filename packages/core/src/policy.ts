@@ -1,7 +1,7 @@
 import type { Address } from "viem";
-import { findGpu, normalizeGpu } from "./gpu.js";
-import type { MarketplaceSlug } from "./marketplaces.js";
-import { formatUsdg } from "./money.js";
+import { findGpu, normalizeGpu } from "./gpu";
+import type { MarketplaceSlug } from "./marketplaces";
+import { formatUsdg } from "./money";
 
 /**
  * Everything the vault would check when an agent opens a job, read from the chain. The policy engine

@@ -1,10 +1,10 @@
-import { findGpu, normalizeGpu } from "./gpu.js";
-import type { MarketplaceSlug } from "./marketplaces.js";
-import type { Connector } from "./connectors/base.js";
-import { TensorGridConnector, type TensorGridOptions } from "./connectors/tensorgrid.js";
-import { LatensConnector, type LatensOptions } from "./connectors/latens.js";
-import { IdlexConnector, type IdlexOptions } from "./connectors/idlex.js";
-import type { ConnectorHealth, Offer, OfferQuery } from "./types.js";
+import { findGpu, normalizeGpu } from "./gpu";
+import type { MarketplaceSlug } from "./marketplaces";
+import type { Connector } from "./connectors/base";
+import { TensorGridConnector, type TensorGridOptions } from "./connectors/tensorgrid";
+import { LatensConnector, type LatensOptions } from "./connectors/latens";
+import { IdlexConnector, type IdlexOptions } from "./connectors/idlex";
+import type { ConnectorHealth, Offer, OfferQuery } from "./types";
 
 export interface SourceReport {
   marketplace: MarketplaceSlug;

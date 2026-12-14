@@ -3,7 +3,7 @@
  * TypeScript code agents and the dashboard use. Skipped when anvil or the Foundry build is missing.
  */
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { spawn, type ChildProcess } from "node:child_process";
+import { execSync, spawn, type ChildProcess } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
@@ -37,9 +37,17 @@ import {
   buildReceipt,
   receiptHash,
   verifyReceipt,
-} from "../src/index.js";
+} from "../src/index";
 
-const ANVIL = [join(homedir(), ".foundry/bin/anvil"), "/usr/local/bin/anvil"].find((p) => existsSync(p));
+const ANVIL = [join(homedir(), ".foundry/bin/anvil"), "/usr/local/bin/anvil"].find((p) => existsSync(p)) ?? onPath("anvil");
+
+function onPath(bin: string): string | undefined {
+  try {
+    return execSync(`command -v ${bin}`, { encoding: "utf8" }).trim() || undefined;
+  } catch {
+    return undefined;
+  }
+}
 const OUT = join(__dirname, "../../../contracts/out");
 const ready = !!ANVIL && existsSync(join(OUT, "MeterraFactory.sol/MeterraFactory.json"));
 

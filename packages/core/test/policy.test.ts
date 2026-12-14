@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Address } from "viem";
-import { checkPurchase, spendableNow, reconcile, buildReceipt, receiptHash, verifyReceipt, canonicalJson, type VaultPolicyState } from "../src/index.js";
+import { checkPurchase, spendableNow, reconcile, buildReceipt, receiptHash, verifyReceipt, canonicalJson, type VaultPolicyState } from "../src/index";
 
 const tgDest = "0x00000000000000000000000000000000000000aa" as Address;
 const agent = "0x00000000000000000000000000000000000000bb" as Address;

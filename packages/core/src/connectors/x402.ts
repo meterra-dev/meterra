@@ -1,6 +1,6 @@
 import type { Address, Hex } from "viem";
-import { ROBINHOOD_CAIP2, USDG_ADDRESS } from "../chain.js";
-import { asArray, asRecord, base64Json, fromBase64Json, num, str } from "./base.js";
+import { ROBINHOOD_CAIP2, USDG_ADDRESS } from "../chain";
+import { asArray, asRecord, base64Json, fromBase64Json, num, str } from "./base";
 
 /** One payment option from an x402 `402 Payment Required` answer. */
 export interface X402Accept {

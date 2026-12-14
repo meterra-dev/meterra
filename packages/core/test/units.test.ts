@@ -20,7 +20,7 @@ import {
   InvalidTransitionError,
   TX_STATES,
   nextStates,
-} from "../src/index.js";
+} from "../src/index";
 
 describe("money", () => {
   it("parses decimal amounts exactly", () => {

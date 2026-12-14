@@ -1,9 +1,9 @@
 import { keccak256, toBytes, type Address, type Hex } from "viem";
-import type { MarketplaceSlug } from "./marketplaces.js";
-import { marketplaceId } from "./marketplaces.js";
-import { gpuId } from "./gpu.js";
-import type { TxState } from "./states.js";
-import type { Reconciliation } from "./reconcile.js";
+import type { MarketplaceSlug } from "./marketplaces";
+import { marketplaceId } from "./marketplaces";
+import { gpuId } from "./gpu";
+import type { TxState } from "./states";
+import type { Reconciliation } from "./reconcile";
 
 /**
  * Meterra's standard receipt for one procurement transaction (brief section 21.5). The full receipt

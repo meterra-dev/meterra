@@ -1,8 +1,8 @@
 import type { Address } from "viem";
-import { normalizeGpu, findGpu } from "../gpu.js";
-import { MARKETPLACES } from "../marketplaces.js";
-import { fromUnits, toUnits, usdToUnits } from "../money.js";
-import { feeFor } from "../fees.js";
+import { normalizeGpu, findGpu } from "../gpu";
+import { MARKETPLACES } from "../marketplaces";
+import { fromUnits, toUnits, usdToUnits } from "../money";
+import { feeFor } from "../fees";
 import type {
   Capabilities,
   ConnectorHealth,
@@ -14,7 +14,7 @@ import type {
   Quote,
   QuoteRequest,
   StopResult,
-} from "../types.js";
+} from "../types";
 import {
   BaseConnector,
   HttpClient,
@@ -26,8 +26,8 @@ import {
   type FetchLike,
   type JobSpec,
   type Payer,
-} from "./base.js";
-import { assertUsdgAuthorization, parse402, xPaymentHeader } from "./x402.js";
+} from "./base";
+import { assertUsdgAuthorization, parse402, xPaymentHeader } from "./x402";
 
 const START_TIMEOUT_MINUTES = 25;
 

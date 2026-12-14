@@ -17,7 +17,7 @@ import {
   type Connector,
   type Offer,
   type Payer,
-} from "../src/index.js";
+} from "../src/index";
 
 const USDG = "0x5fc5360D0400a0Fd4f2af552ADD042D716F1d168";
 const PAY_TO = "0x787b000000000000000000000000000000005b51" as Address;

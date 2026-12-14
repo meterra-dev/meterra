@@ -1,8 +1,8 @@
 import { sha256, toBytes, type Hex } from "viem";
-import { normalizeGpu } from "../gpu.js";
-import { MARKETPLACES } from "../marketplaces.js";
-import { fromUnits } from "../money.js";
-import { feeFor } from "../fees.js";
+import { normalizeGpu } from "../gpu";
+import { MARKETPLACES } from "../marketplaces";
+import { fromUnits } from "../money";
+import { feeFor } from "../fees";
 import type {
   Capabilities,
   ConnectorHealth,
@@ -13,9 +13,9 @@ import type {
   Quote,
   QuoteRequest,
   StopResult,
-} from "../types.js";
-import { BaseConnector, HttpClient, MarketplaceError, asArray, asRecord, num, str, type FetchLike, type JobSpec, type Payer } from "./base.js";
-import { assertUsdgAuthorization, parse402, xPaymentHeader } from "./x402.js";
+} from "../types";
+import { BaseConnector, HttpClient, MarketplaceError, asArray, asRecord, num, str, type FetchLike, type JobSpec, type Payer } from "./base";
+import { assertUsdgAuthorization, parse402, xPaymentHeader } from "./x402";
 
 export const IDLEX_CAPABILITIES: Capabilities = {
   offers: "supported",

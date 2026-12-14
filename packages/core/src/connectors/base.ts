@@ -1,5 +1,5 @@
 import type { Address, Hex } from "viem";
-import type { MarketplaceSlug } from "../marketplaces.js";
+import type { MarketplaceSlug } from "../marketplaces";
 import type {
   Capabilities,
   ConnectorHealth,
@@ -11,7 +11,7 @@ import type {
   Quote,
   QuoteRequest,
   StopResult,
-} from "../types.js";
+} from "../types";
 
 // ---------------------------------------------------------------------------------------------------
 // Errors

@@ -1,6 +1,6 @@
 import type { Address, Hex } from "viem";
-import type { MarketplaceSlug } from "./marketplaces.js";
-import type { NormalizedGpu } from "./gpu.js";
+import type { MarketplaceSlug } from "./marketplaces";
+import type { NormalizedGpu } from "./gpu";
 
 /** How well a marketplace supports an operation, as far as Meterra has verified it. */
 export type Support = "supported" | "unsupported" | "unverified";
