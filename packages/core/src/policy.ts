@@ -10,11 +10,13 @@ import { formatUsdg } from "./money";
  */
 export interface VaultPolicyState {
   frozen: boolean;
-  maxHourlyRate: bigint;
+  /** Highest price per GPU per hour. */
+  maxGpuHourlyRate: bigint;
   maxPerJob: bigint;
   dailyLimit: bigint;
   remainingToday: bigint;
-  maxConcurrentJobs: number;
+  /** Most jobs each agent may have open at once. */
+  maxJobsPerAgent: number;
   openJobCount: number;
   available: bigint;
   approvedMarketplaces: MarketplaceSlug[];
@@ -22,12 +24,14 @@ export interface VaultPolicyState {
   approvedGpus: string[];
   /** Destinations whose waiting period has passed. */
   activeDestinations: { address: Address; marketplace: MarketplaceSlug }[];
-  agent: { address: Address; active: boolean; allowance: bigint } | null;
+  agent: { address: Address; active: boolean; allowance: bigint; openJobs: number } | null;
 }
 
 export interface PurchaseCheck {
   marketplace: MarketplaceSlug;
   gpu: string;
+  /** GPUs in the rental, defaults to one. `hourlyRate` is for the whole rental. */
+  gpuCount?: number;
   hourlyRate: bigint;
   amount: bigint;
   destination?: Address | null;
@@ -79,14 +83,23 @@ export function checkPurchase(state: VaultPolicyState, p: PurchaseCheck): Policy
   } else if (destinations.length === 0) {
     v.push({ code: "DestinationNotActive", message: `No active payment destination for ${p.marketplace}.` });
   }
-  if (p.hourlyRate > state.maxHourlyRate) {
-    v.push({ code: "HourlyRateTooHigh", message: `${f(p.hourlyRate)} per hour is above the ${f(state.maxHourlyRate)} limit.` });
+  const gpus = Math.max(1, Math.round(p.gpuCount ?? 1));
+  const rateLimit = state.maxGpuHourlyRate * BigInt(gpus);
+  if (p.hourlyRate > rateLimit) {
+    const per = p.hourlyRate / BigInt(gpus);
+    v.push({
+      code: "HourlyRateTooHigh",
+      message:
+        gpus > 1
+          ? `${f(per)} per GPU hour (${f(p.hourlyRate)} for ${gpus} GPUs) is above the ${f(state.maxGpuHourlyRate)} per GPU limit.`
+          : `${f(p.hourlyRate)} per hour is above the ${f(state.maxGpuHourlyRate)} per GPU limit.`,
+    });
   }
   if (p.amount > state.maxPerJob) {
     v.push({ code: "PerJobLimitExceeded", message: `${f(p.amount)} is above the ${f(state.maxPerJob)} per-job limit.` });
   }
-  if (state.openJobCount >= state.maxConcurrentJobs) {
-    v.push({ code: "TooManyOpenJobs", message: `${state.openJobCount} of ${state.maxConcurrentJobs} jobs are already open.` });
+  if (state.agent && state.agent.openJobs >= state.maxJobsPerAgent) {
+    v.push({ code: "TooManyOpenJobs", message: `This agent already has ${state.agent.openJobs} of ${state.maxJobsPerAgent} jobs open.` });
   }
   if (p.amount > state.remainingToday) {
     v.push({ code: "DailyLimitExceeded", message: `${f(p.amount)} is more than the ${f(state.remainingToday)} left today.` });
@@ -102,6 +115,6 @@ export function checkPurchase(state: VaultPolicyState, p: PurchaseCheck): Policy
 
 /** The largest amount the agent could commit right now, under every limit at once. */
 export function spendableNow(state: VaultPolicyState): bigint {
-  if (state.frozen || !state.agent?.active || state.openJobCount >= state.maxConcurrentJobs) return 0n;
+  if (state.frozen || !state.agent?.active || state.agent.openJobs >= state.maxJobsPerAgent) return 0n;
   return [state.maxPerJob, state.remainingToday, state.agent.allowance, state.available].reduce((a, b) => (a < b ? a : b));
 }

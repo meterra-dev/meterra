@@ -10,6 +10,7 @@ export * from "./policy";
 export * from "./receipts";
 export * from "./reconcile";
 export * from "./settle";
+export * from "./setup";
 export * from "./states";
 export * from "./types";
 export * from "./vault";

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { marketplaceId, planSettlement, usdToUnits, type VaultJob } from "../src/index";
 
-const DAY = 86_400;
+const DAY = 6 * 3600; // the default wait before settling
 const CLOSED = 1_800_000_000;
 
 function job(over: Partial<VaultJob> = {}): VaultJob {
@@ -13,6 +13,7 @@ function job(over: Partial<VaultJob> = {}): VaultJob {
     marketplaceId: marketplaceId("tensorgrid"),
     gpu: "H100",
     gpuId: "0x00",
+    gpuCount: 1,
     quoteRef: "0x00",
     evidence: "0x00",
     hourlyRate: usdToUnits(2.19),
@@ -30,7 +31,7 @@ function job(over: Partial<VaultJob> = {}): VaultJob {
 }
 
 describe("planSettlement", () => {
-  it("waits a day after close so refunds and disputes can land", () => {
+  it("waits six hours after close so refunds and disputes can land", () => {
     const plan = planSettlement(job(), CLOSED + DAY - 1, 100);
     expect(plan.action).toBe("skip");
     expect(planSettlement(job(), CLOSED + DAY, 100).action).toBe("settle");

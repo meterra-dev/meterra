@@ -7,7 +7,7 @@ import type { VaultJob } from "./vault";
 const RENTAL_BILLING: Record<MarketplaceSlug, Billing> = { tensorgrid: "per_second", latens: "per_hour", idlex: "per_job" };
 
 /** How long a closed job waits before it is settled, so refunds can be recorded and owners can dispute. */
-export const DEFAULT_SETTLE_AFTER_SECONDS = 24 * 60 * 60;
+export const DEFAULT_SETTLE_AFTER_SECONDS = 6 * 60 * 60;
 
 export type SettlementPlan =
   | { action: "settle"; jobId: bigint; deliveredValue: bigint; fee: bigint; reason: string }

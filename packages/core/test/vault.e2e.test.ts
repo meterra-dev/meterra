@@ -23,7 +23,11 @@ import { privateKeyToAccount } from "viem/accounts";
 import {
   checkPurchase,
   closeJob,
+  gpuCatalog,
   gpuId,
+  RECOMMENDED_POLICY,
+  recommendedSetup,
+  setupArgs,
   marketplaceId,
   meterraFactoryAbi,
   meterraVaultAbi,
@@ -106,7 +110,7 @@ describe.skipIf(!ready)("vault end to end on anvil", () => {
     // First setup in one owner transaction, as the dashboard does it.
     const { encodeFunctionData } = await import("viem");
     const calls = [
-      encodeFunctionData({ abi: meterraVaultAbi, functionName: "setPolicy", args: [{ maxHourlyRate: 4_000_000n, maxPerJob: 50_000_000n, dailyLimit: 100_000_000n, maxConcurrentJobs: 2 }] }),
+      encodeFunctionData({ abi: meterraVaultAbi, functionName: "setPolicy", args: [{ maxGpuHourlyRate: 4_000_000n, maxPerJob: 50_000_000n, dailyLimit: 100_000_000n, maxJobsPerAgent: 2 }] }),
       encodeFunctionData({ abi: meterraVaultAbi, functionName: "setMarketplaces", args: [[marketplaceId("tensorgrid"), marketplaceId("latens")], true] }),
       encodeFunctionData({ abi: meterraVaultAbi, functionName: "setGpus", args: [[gpuId("H100"), gpuId("A100")], true] }),
       encodeFunctionData({ abi: meterraVaultAbi, functionName: "setDestinationDelay", args: [0n] }),
@@ -121,12 +125,25 @@ describe.skipIf(!ready)("vault end to end on anvil", () => {
     anvil?.kill();
   });
 
+  it("creates a vault that is ready once funded, with the recommended setup", async () => {
+    const setup = recommendedSetup(3600);
+    const tx = await owner.writeContract({ address: factory, abi: meterraFactoryAbi, functionName: "createVaultWithSetup", args: [setupArgs(setup)] });
+    await client.waitForTransactionReceipt({ hash: tx });
+    const vaults = await vaultsOf(client, factory, owner.account.address);
+    const ready = await readVault(client, vaults[vaults.length - 1]!);
+    expect(ready.policy).toEqual(RECOMMENDED_POLICY);
+    expect(ready.dayOffset).toBe(3600);
+    expect(ready.marketplaces.map((m) => m.slug).sort()).toEqual(["idlex", "latens", "tensorgrid"]);
+    expect(ready.gpus.length).toBe(gpuCatalog().length);
+    expect(ready.destinationDelay).toBe(0);
+  });
+
   it("reads the configured vault", async () => {
     const s = await readVault(client, vault);
     expect(s.owner).toBe(owner.account.address);
     expect(s.balance).toBe(500_000_000n);
     expect(s.available).toBe(500_000_000n);
-    expect(s.policy).toEqual({ maxHourlyRate: 4_000_000n, maxPerJob: 50_000_000n, dailyLimit: 100_000_000n, maxConcurrentJobs: 2 });
+    expect(s.policy).toEqual({ maxGpuHourlyRate: 4_000_000n, maxPerJob: 50_000_000n, dailyLimit: 100_000_000n, maxJobsPerAgent: 2 });
     expect(s.destinationDelay).toBe(86_400);
     expect(s.marketplaces.map((m) => m.slug)).toEqual(["tensorgrid", "latens"]);
     expect(s.gpus.map((g) => g.key)).toEqual(["H100", "A100"]);

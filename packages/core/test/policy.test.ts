@@ -9,22 +9,22 @@ const vault = "0x00000000000000000000000000000000000000cc" as Address;
 function state(over: Partial<VaultPolicyState> = {}): VaultPolicyState {
   return {
     frozen: false,
-    maxHourlyRate: 4_000_000n,
+    maxGpuHourlyRate: 4_000_000n,
     maxPerJob: 50_000_000n,
     dailyLimit: 120_000_000n,
     remainingToday: 120_000_000n,
-    maxConcurrentJobs: 3,
+    maxJobsPerAgent: 3,
     openJobCount: 0,
     available: 1_000_000_000n,
     approvedMarketplaces: ["tensorgrid", "latens"],
     approvedGpus: ["H100", "A100"],
     activeDestinations: [{ address: tgDest, marketplace: "tensorgrid" }],
-    agent: { address: agent, active: true, allowance: 200_000_000n },
+    agent: { address: agent, active: true, allowance: 200_000_000n, openJobs: 0 },
     ...over,
   };
 }
 
-const ok = { marketplace: "tensorgrid" as const, gpu: "NVIDIA H100 80GB", hourlyRate: 2_000_000n, amount: 10_000_000n, destination: tgDest };
+const ok = { marketplace: "tensorgrid" as const, gpu: "NVIDIA H100 80GB", gpuCount: 1, hourlyRate: 2_000_000n, amount: 10_000_000n, destination: tgDest };
 
 describe("policy engine", () => {
   it("allows a purchase inside every limit", () => {
@@ -33,7 +33,7 @@ describe("policy engine", () => {
 
   const cases: [string, Partial<VaultPolicyState>, Partial<typeof ok>, string][] = [
     ["frozen", { frozen: true }, {}, "IsFrozen"],
-    ["inactive agent", { agent: { address: agent, active: false, allowance: 1n } }, {}, "NotAgent"],
+    ["inactive agent", { agent: { address: agent, active: false, allowance: 1n, openJobs: 0 } }, {}, "NotAgent"],
     ["no agent", { agent: null }, {}, "NotAgent"],
     ["marketplace", {}, { marketplace: "idlex" as never }, "MarketplaceNotApproved"],
     ["gpu", {}, { gpu: "RTX 4090" }, "GpuNotApproved"],
@@ -41,9 +41,10 @@ describe("policy engine", () => {
     ["no destination", { activeDestinations: [] }, { destination: undefined as never }, "DestinationNotActive"],
     ["hourly rate", {}, { hourlyRate: 4_000_001n }, "HourlyRateTooHigh"],
     ["per job", {}, { amount: 50_000_001n }, "PerJobLimitExceeded"],
-    ["concurrency", { openJobCount: 3 }, {}, "TooManyOpenJobs"],
+    ["jobs per agent", { agent: { address: agent, active: true, allowance: 200_000_000n, openJobs: 3 } }, {}, "TooManyOpenJobs"],
+    ["price per GPU", {}, { gpuCount: 2, hourlyRate: 8_000_001n }, "HourlyRateTooHigh"],
     ["daily", { remainingToday: 9_999_999n }, {}, "DailyLimitExceeded"],
-    ["allowance", { agent: { address: agent, active: true, allowance: 1n } }, {}, "AllowanceExceeded"],
+    ["allowance", { agent: { address: agent, active: true, allowance: 1n, openJobs: 0 } }, {}, "AllowanceExceeded"],
     ["available", { available: 5n }, {}, "InsufficientAvailable"],
     ["zero", {}, { amount: 0n }, "ZeroAmount"],
   ];
@@ -52,6 +53,15 @@ describe("policy engine", () => {
     expect(r.allowed).toBe(false);
     expect(r.violations.map((v) => v.code)).toContain(code);
     for (const v of r.violations) expect(v.message.length).toBeGreaterThan(5);
+  });
+
+  it("judges price per GPU, so multi-GPU machines fit a per-GPU limit", () => {
+    // 8 GPUs at 2.19 each is 17.52 an hour, under 8 x 4.00.
+    expect(checkPurchase(state(), { ...ok, gpuCount: 8, hourlyRate: 17_520_000n, amount: 40_000_000n }).allowed).toBe(true);
+  });
+
+  it("counts open jobs per agent, not across the vault", () => {
+    expect(checkPurchase(state({ openJobCount: 9 }), ok).allowed).toBe(true);
   });
 
   it("reports every violation at once", () => {
@@ -63,7 +73,7 @@ describe("policy engine", () => {
     expect(spendableNow(state())).toBe(50_000_000n);
     expect(spendableNow(state({ remainingToday: 7n }))).toBe(7n);
     expect(spendableNow(state({ frozen: true }))).toBe(0n);
-    expect(spendableNow(state({ openJobCount: 3 }))).toBe(0n);
+    expect(spendableNow(state({ agent: { address: agent, active: true, allowance: 200_000_000n, openJobs: 3 } }))).toBe(0n);
   });
 });
 

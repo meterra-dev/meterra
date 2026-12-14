@@ -19,10 +19,12 @@ export const JOB_STATUS = ["None", "Open", "Closed", "Settled", "Disputed"] as c
 export type JobStatus = (typeof JOB_STATUS)[number];
 
 export interface VaultPolicy {
-  maxHourlyRate: bigint;
+  /** Highest price per GPU per hour. A rental of n GPUs may cost n times this. */
+  maxGpuHourlyRate: bigint;
   maxPerJob: bigint;
   dailyLimit: bigint;
-  maxConcurrentJobs: number;
+  /** Most jobs each agent may have open at once. */
+  maxJobsPerAgent: number;
 }
 
 export interface VaultDestination {
@@ -50,6 +52,8 @@ export interface VaultSnapshot {
   committed: bigint;
   policy: VaultPolicy;
   destinationDelay: number;
+  /** Seconds added to UTC to find the owner's day; the daily limit resets at that midnight. */
+  dayOffset: number;
   openJobCount: number;
   jobCount: number;
   spentToday: bigint;
@@ -69,6 +73,7 @@ export interface VaultJob {
   marketplaceId: Hex;
   gpu: string | null;
   gpuId: Hex;
+  gpuCount: number;
   quoteRef: Hex;
   evidence: Hex;
   hourlyRate: bigint;
@@ -88,7 +93,7 @@ type Client = PublicClient<Transport, Chain | undefined>;
 /** Reads everything the dashboard and the policy engine need from a vault, in two batches of calls. */
 export async function readVault(client: Client, vault: Address): Promise<VaultSnapshot> {
   const c = { address: vault, abi: meterraVaultAbi } as const;
-  const [owner, pendingOwner, frozen, balance, available, committed, policy, delay, openJobCount, jobCount, spentToday, remainingToday, markets, gpus, destinations, agents, block] =
+  const [owner, pendingOwner, frozen, balance, available, committed, policy, delay, dayOffset, openJobCount, jobCount, spentToday, remainingToday, markets, gpus, destinations, agents, block] =
     await Promise.all([
       client.readContract({ ...c, functionName: "owner" }),
       client.readContract({ ...c, functionName: "pendingOwner" }),
@@ -98,6 +103,7 @@ export async function readVault(client: Client, vault: Address): Promise<VaultSn
       client.readContract({ ...c, functionName: "committed" }),
       client.readContract({ ...c, functionName: "policy" }),
       client.readContract({ ...c, functionName: "destinationDelay" }),
+      client.readContract({ ...c, functionName: "dayOffset" }),
       client.readContract({ ...c, functionName: "openJobCount" }),
       client.readContract({ ...c, functionName: "jobCount" }),
       client.readContract({ ...c, functionName: "spentToday" }),
@@ -122,12 +128,13 @@ export async function readVault(client: Client, vault: Address): Promise<VaultSn
     available,
     committed,
     policy: {
-      maxHourlyRate: policy.maxHourlyRate,
+      maxGpuHourlyRate: policy.maxGpuHourlyRate,
       maxPerJob: policy.maxPerJob,
       dailyLimit: policy.dailyLimit,
-      maxConcurrentJobs: Number(policy.maxConcurrentJobs),
+      maxJobsPerAgent: Number(policy.maxJobsPerAgent),
     },
     destinationDelay: Number(delay),
+    dayOffset: Number(dayOffset),
     openJobCount: Number(openJobCount),
     jobCount: Number(jobCount),
     spentToday,
@@ -162,6 +169,7 @@ export async function readJob(client: Client, vault: Address, jobId: bigint): Pr
     marketplace: marketplaceFromId(j.marketplace) ?? null,
     gpuId: j.gpu,
     gpu: gpuFromId(j.gpu)?.key ?? null,
+    gpuCount: Number(j.gpuCount),
     quoteRef: j.quoteRef,
     evidence: j.evidence,
     hourlyRate: j.hourlyRate,
@@ -191,11 +199,11 @@ export function policyStateFor(snapshot: VaultSnapshot, agent: Address | null): 
   const a = agent ? snapshot.agents.find((x) => x.address.toLowerCase() === agent.toLowerCase()) : undefined;
   return {
     frozen: snapshot.frozen,
-    maxHourlyRate: snapshot.policy.maxHourlyRate,
+    maxGpuHourlyRate: snapshot.policy.maxGpuHourlyRate,
     maxPerJob: snapshot.policy.maxPerJob,
     dailyLimit: snapshot.policy.dailyLimit,
     remainingToday: snapshot.remainingToday,
-    maxConcurrentJobs: snapshot.policy.maxConcurrentJobs,
+    maxJobsPerAgent: snapshot.policy.maxJobsPerAgent,
     openJobCount: snapshot.openJobCount,
     available: snapshot.available,
     approvedMarketplaces: snapshot.marketplaces.map((m) => m.slug).filter((s): s is MarketplaceSlug => s !== null),
@@ -203,7 +211,11 @@ export function policyStateFor(snapshot: VaultSnapshot, agent: Address | null): 
     activeDestinations: snapshot.destinations
       .filter((d) => d.active && d.marketplace)
       .map((d) => ({ address: d.address, marketplace: d.marketplace! })),
-    agent: a ? { address: a.address, active: a.active, allowance: a.allowance } : agent ? { address: agent, active: false, allowance: 0n } : null,
+    agent: a
+      ? { address: a.address, active: a.active, allowance: a.allowance, openJobs: a.openJobs }
+      : agent
+        ? { address: agent, active: false, allowance: 0n, openJobs: 0 }
+        : null,
   };
 }
 
@@ -216,6 +228,8 @@ type Wallet = WalletClient<Transport, Chain, Account>;
 export interface OpenJobInput {
   marketplace: MarketplaceSlug;
   gpu: string;
+  /** GPUs in the rental. Defaults to one; per-job compute counts as one. */
+  gpuCount?: number;
   destination: Address;
   hourlyRate: bigint;
   maxAmount: bigint;
@@ -232,6 +246,7 @@ export async function openJob(wallet: Wallet, client: Client, vault: Address, in
       {
         marketplace: marketplaceId(input.marketplace),
         gpu: gpuId(input.gpu),
+        gpuCount: Math.max(1, Math.round(input.gpuCount ?? 1)),
         destination: input.destination,
         hourlyRate: input.hourlyRate,
         maxAmount: input.maxAmount,
