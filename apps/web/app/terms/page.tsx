@@ -3,7 +3,7 @@ import Link from "next/link";
 import { LegalPage } from "@/components/LegalPage";
 import { SITE } from "@/lib/site";
 
-export const metadata: Metadata = { title: "Terms of Service", description: "The terms for using Meterra's website, dashboard, agent tools and contracts." };
+export const metadata: Metadata = { alternates: { canonical: "/terms" }, title: "Terms of Service", description: "The terms for using Meterra's website, dashboard, agent tools and contracts." };
 
 export default function Terms() {
   return (

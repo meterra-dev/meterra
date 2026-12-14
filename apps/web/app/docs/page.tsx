@@ -5,7 +5,7 @@ import { SiteFooter } from "@/components/SiteFooter";
 import { SETUPS } from "@/lib/setups";
 import { FACTORY, NETWORK, SITE } from "@/lib/site";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = { alternates: { canonical: "/docs" },
   title: "Docs",
   description: "Set up a Meterra vault, connect an agent, and use the seven tools to buy GPU compute within your limits.",
 };
@@ -62,8 +62,8 @@ export default function Docs() {
           <p>Three parts work together:</p>
           <ul>
             <li>
-              <strong>The vault</strong>, a contract you own. It holds the budget, enforces every limit, and pays only addresses you
-              approved.
+              <strong>The vault</strong>, a capped contract you own. It holds the budget, enforces every limit, and pays only addresses
+              you approved. Agents can never spend more than it holds.
             </li>
             <li>
               <strong>The agent tools</strong>, the <code>meterra</code> npm package. It runs next to the agent with the agent&apos;s
@@ -85,7 +85,8 @@ export default function Docs() {
               <strong>Create the vault.</strong> The factory deploys a vault that only your wallet controls.
             </li>
             <li>
-              <strong>Deposit USDG.</strong> Version 0.1 is owner-funded only: no credit or lending is involved.
+              <strong>Deposit USDG.</strong> Version 0.1 is owner-funded only: no credit or lending is involved. Funding a vault from a
+              Priors or Longbow credit line is planned for a later version.
             </li>
             <li>
               <strong>Set limits:</strong> highest hourly price, most per job, daily limit and jobs at once. Approve the marketplaces
@@ -372,7 +373,10 @@ export default function Docs() {
           <h3>Do I need a Meterra token?</h3>
           <p>No. USDG is the only currency. A token is not part of version 0.1.</p>
           <h3>Can the agent spend more than I deposited?</h3>
-          <p>No. Version 0.1 has no credit. The vault can only commit what it holds and what your limits allow.</p>
+          <p>
+            No. The vault is capped: it can only commit what it holds and what your limits allow. Version 0.1 has no credit. Credit
+            lines from Priors and Longbow are planned next, and they will still sit inside the same limits.
+          </p>
           <h3>What happens if the agent disconnects during a rental?</h3>
           <p>
             The rental keeps running until its paid time ends. You can close the job from the dashboard at any time so the

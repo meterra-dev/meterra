@@ -1,238 +1,208 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { SiteHeader } from "@/components/SiteHeader";
 import { SiteFooter } from "@/components/SiteFooter";
-import { LiveMeter } from "@/components/LiveMeter";
+import { LiveWatcher } from "@/components/LiveWatcher";
+import { Receipt } from "@/components/Receipt";
 import { AgentSetup } from "@/components/AgentSetup";
-import { Console } from "@/components/Console";
+import { PRIMARY_CTA } from "@/lib/site";
 
-const STEPS = [
-  { title: "Quote", text: "Offers from every marketplace, priced on one scale with each one's billing rule." },
-  { title: "Check", text: "The request is checked against your limits before anything is signed." },
-  { title: "Commit", text: "The vault sets the amount aside for this job. Nothing has left yet." },
-  { title: "Pay", text: "The vault pays the marketplace's approved address, in steps where billing allows." },
-  { title: "Run", text: "The rental starts and the agent gets SSH details or the job's output." },
-  { title: "Stop", text: "Unused committed funds return to the vault the moment the job closes." },
-  { title: "Settle", text: "Billed time is reconciled against what was observed, and the receipt hash goes on chain." },
+export const metadata: Metadata = { alternates: { canonical: "/" } };
+
+const POLICY: [string, string][] = [
+  ["Highest hourly price", "4.00 USDG"],
+  ["Most per job", "50.00 USDG"],
+  ["Daily limit", "120.00 USDG"],
+  ["Jobs at once", "3"],
+  ["GPUs", "H100, A100"],
+  ["Marketplaces", "TensorGrid, Latens"],
+  ["New payment address", "Waits 24 hours"],
 ];
 
+const MARKETS = [
+  {
+    name: "TensorGrid",
+    rows: {
+      Billing: "Per second, from when the machine is ready",
+      "What you get": "A GPU machine over SSH, or pay-per-output models",
+      Refunds: "Unused time as TensorGrid credit. Full refund if not ready in 25 minutes",
+      "How the vault pays": "Tops up credits, signs in with the vault",
+    },
+  },
+  {
+    name: "Latens",
+    rows: {
+      Billing: "Whole hours, paid before it starts",
+      "What you get": "A GPU machine over SSH, or a container",
+      Refunds: "Full refund if not ready in 30 minutes",
+      "How the vault pays": "Pays the quoted treasury address",
+    },
+  },
+  {
+    name: "idlex",
+    rows: {
+      Billing: "Per job, after the result is checked",
+      "What you get": "AI jobs run through the idlex API",
+      Refunds: "Failed or disputed jobs are never charged",
+      "How the vault pays": "Through a payer wallet you approve",
+    },
+  },
+] as const;
+const ROWS = Object.keys(MARKETS[0].rows) as (keyof (typeof MARKETS)[number]["rows"])[];
+
+function Ticks() {
+  return <div className="ticks" aria-hidden="true" />;
+}
+
 export default function Home() {
-  const limits = (
-    <div className="split">
-      <div>
-        <h2>You set the limits. The vault enforces them.</h2>
-        <p className="intro">
-          Limits live in the vault contract, where no agent and no Meterra server can change them. A purchase that breaks
-          one is refused before any money moves.
-        </p>
-        <ul className="prose-list">
-          <li>
-            <strong>An agent cannot raise its own allowance</strong> or any other limit.
-          </li>
-          <li>
-            <strong>An agent cannot withdraw,</strong> and can only pay addresses you approved for a marketplace.
-          </li>
-          <li>
-            <strong>New payment addresses wait a day</strong> before they can be paid, so a mistake has time to surface.
-          </li>
-          <li>
-            <strong>Freezing stops new jobs and payments at once.</strong> Closing jobs and withdrawing still work.
-          </li>
-        </ul>
-      </div>
-      <div className="ledger" aria-label="Example vault policy">
-        <h3>Example vault policy</h3>
-        <p className="sub">What an owner might set for one research agent</p>
-        <dl>
-          <div className="row">
-            <dt>Highest hourly price</dt>
-            <dd>4.00 USDG</dd>
-          </div>
-          <div className="row">
-            <dt>Most per job</dt>
-            <dd>50.00 USDG</dd>
-          </div>
-          <div className="row">
-            <dt>Daily limit</dt>
-            <dd>120.00 USDG</dd>
-          </div>
-          <div className="row">
-            <dt>Jobs at once</dt>
-            <dd>3</dd>
-          </div>
-          <div className="row">
-            <dt>GPUs</dt>
-            <dd>H100, A100</dd>
-          </div>
-          <div className="row">
-            <dt>Marketplaces</dt>
-            <dd>TensorGrid, Latens</dd>
-          </div>
-        </dl>
-        <div className="freeze">
-          <span>Emergency freeze</span>
-          <span>Takes effect in the next block</span>
-        </div>
-      </div>
-    </div>
-  );
-
-  const purchase = (
-    <>
-      <h2>What happens when an agent buys compute</h2>
-      <p className="intro">Every purchase follows the same path, and each step is recorded so you can see where it stopped and why.</p>
-      <ol className="steps">
-        {STEPS.map((s, i) => (
-          <li key={s.title} className={i === STEPS.length - 1 ? "settles" : undefined}>
-            <h3>{s.title}</h3>
-            <p>{s.text}</p>
-          </li>
-        ))}
-      </ol>
-    </>
-  );
-
-  const marketplaces = (
-    <>
-      <h2>Three marketplaces, one way to buy</h2>
-      <p className="intro">
-        Each marketplace bills and refunds differently. Meterra shows those differences before an agent commits, and says plainly
-        what has not been verified yet.
-      </p>
-      <div className="table-scroll" role="region" aria-label="Marketplace comparison" tabIndex={0}>
-        <table className="compare">
-          <thead>
-            <tr>
-              <td />
-              <th scope="col">TensorGrid</th>
-              <th scope="col">Latens</th>
-              <th scope="col">idlex</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr>
-              <th scope="row">Billing</th>
-              <td>Per second, from when the machine is ready</td>
-              <td>Whole hours, paid before it starts</td>
-              <td>Per job, after the result is checked</td>
-            </tr>
-            <tr>
-              <th scope="row">What you get</th>
-              <td>A GPU machine over SSH, or pay-per-output models</td>
-              <td>A GPU machine over SSH, or a container</td>
-              <td>AI jobs run through the idlex API</td>
-            </tr>
-            <tr>
-              <th scope="row">Refunds</th>
-              <td>Unused time as TensorGrid credit. Full refund if not ready in 25 minutes</td>
-              <td>Full refund if not ready in 30 minutes</td>
-              <td>Failed or disputed jobs are never charged</td>
-            </tr>
-            <tr>
-              <th scope="row">How the vault pays</th>
-              <td>Tops up credits, signs in with the vault</td>
-              <td>Pays the quoted treasury address</td>
-              <td>Through a payer wallet you approve</td>
-            </tr>
-            <tr>
-              <th scope="row">Status in Meterra</th>
-              <td>
-                <span className="tags">
-                  <span className="tag good">Live quotes</span>
-                  <span className="tag open">First paid run pending</span>
-                </span>
-              </td>
-              <td>
-                <span className="tags">
-                  <span className="tag good">Live quotes</span>
-                  <span className="tag open">First paid run pending</span>
-                </span>
-              </td>
-              <td>
-                <span className="tags">
-                  <span className="tag good">Live quotes</span>
-                  <span className="tag open">First paid run pending</span>
-                </span>
-              </td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-    </>
-  );
-
-  const connect = (
-    <>
-      <h2>Connect an agent with one command</h2>
-      <p className="intro">
-        Meterra runs as an MCP server next to your agent, so the agent&apos;s key never leaves its machine. Seven tools cover a
-        whole purchase: gpu_quote, gpu_rent, run_job, gpu_status, gpu_stop, receipts and vault.
-      </p>
-      <AgentSetup />
-      <p className="code-note">
-        The agent key only pays network fees, so it needs a little ETH on Robinhood Chain. You add it to your vault from the
-        dashboard and give it an allowance. <Link href="/docs#connect">Full setup guide</Link>
-      </p>
-    </>
-  );
-
   return (
     <>
       <SiteHeader />
       <main id="main">
-        <section className="hero">
+        <section className="hero" aria-labelledby="hero-title">
           <div className="wrap hero-grid">
-            <div>
-              <h1>Your agents buy the GPUs. You hold the budget.</h1>
-              <p className="lede">
-                Meterra lets AI agents rent compute on TensorGrid, Latens and idlex through one connection. Every payment comes
-                from a USDG vault on Robinhood Chain that only you can change, so an agent spends what you allow and nothing more.
-              </p>
-              <div className="actions">
-                <Link className="btn btn-primary" href="/app">
-                  Open dashboard
-                </Link>
-                <Link className="btn" href="#connect">
-                  Connect an agent
-                </Link>
-              </div>
-              <p className="fineprint">
-                Public preview. The vault contracts are open source and tested, with no independent audit yet. Marketplace
-                connections quote live prices and have not yet completed a paid run through Meterra.
-              </p>
+            <div className="hero-title">
+              <h1 id="hero-title">GPU budgets your agents can&apos;t break</h1>
+              <p className="lede">Agents rent compute on TensorGrid, Latens and idlex, paid from a capped USDG vault you control.</p>
             </div>
-            <LiveMeter />
+            <LiveWatcher />
+            <div className="hero-cta">
+              <Link className="btn btn-primary" href={PRIMARY_CTA.href}>
+                {PRIMARY_CTA.label}
+              </Link>
+              <Link className="text-link" href="/docs">
+                Read the docs
+              </Link>
+            </div>
           </div>
         </section>
 
-        <Console
-          label="How Meterra works"
-          panels={[
-            { id: "limits", label: "Your limits", content: limits },
-            { id: "how-it-works", label: "A purchase", content: purchase },
-            { id: "marketplaces", label: "Marketplaces", content: marketplaces },
-            { id: "connect", label: "Connect", content: connect },
-          ]}
-        />
+        <Ticks />
 
-        <section className="pricing" id="pricing" aria-labelledby="pricing-title">
-          <div className="wrap">
-            <p className="fee" aria-hidden="true">
-              1%
-            </p>
-            <div>
-              <h2 id="pricing-title" className="fee-label">
-                One fee: 1% of the compute actually delivered, taken when a job settles.
-              </h2>
+        <section className="band" id="how-it-works" aria-labelledby="receipt-title">
+          <div className="wrap split">
+            <div className="band-text">
+              <h2 id="receipt-title">Every job prints a receipt</h2>
               <p>
-                Never charged on failed jobs, refunds, undelivered time or money sitting in your vault. Marketplace prices pass
-                through as quoted, and USDG is the only currency you need.
+                The vault pays while compute is delivered and takes back what is left. When the job settles, the receipt&apos;s
+                hash is written on chain.
               </p>
             </div>
-            <div className="actions">
-              <Link className="btn btn-primary" href="/app">
-                Open dashboard
+            <Receipt />
+          </div>
+        </section>
+
+        <Ticks />
+
+        <section className="band" id="limits" aria-labelledby="limits-title">
+          <div className="wrap split flip">
+            <div className="band-text">
+              <h2 id="limits-title">What can an agent spend? Exactly what you set.</h2>
+              <p>The vault is capped: agents spend only what you deposit, inside rules that only your wallet can change.</p>
+              <p className="next">Coming next: fund a vault from a Priors or Longbow credit line instead of a deposit.</p>
+            </div>
+            <div className="plate" role="group" aria-labelledby="plate-title">
+              <div className="plate-head">
+                <h3 id="plate-title">Vault policy</h3>
+                <span className="badge">Example</span>
+              </div>
+              <dl>
+                {POLICY.map(([k, v]) => (
+                  <div key={k}>
+                    <dt>{k}</dt>
+                    <dd>{v}</dd>
+                  </div>
+                ))}
+              </dl>
+              <p className="plate-foot">Freeze stops all new spending in one transaction. Owner only.</p>
+            </div>
+          </div>
+        </section>
+
+        <Ticks />
+
+        <section className="band" id="marketplaces" aria-labelledby="markets-title">
+          <div className="wrap">
+            <div className="band-text">
+              <h2 id="markets-title">Three marketplaces, compared before anything is paid</h2>
+              <p className="note">
+                <span className="swatch hollow" aria-hidden="true" />
+                All three quote live prices. None has completed a paid run through Meterra yet.
+              </p>
+            </div>
+            <div className="compare-wrap">
+              <table className="compare">
+                <thead>
+                  <tr>
+                    <td />
+                    {MARKETS.map((m) => (
+                      <th key={m.name} scope="col">
+                        {m.name}
+                      </th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {ROWS.map((r) => (
+                    <tr key={r}>
+                      <th scope="row">{r}</th>
+                      {MARKETS.map((m) => (
+                        <td key={m.name}>{m.rows[r]}</td>
+                      ))}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            <div className="market-cards">
+              {MARKETS.map((m) => (
+                <article key={m.name} className="market-card" aria-label={m.name}>
+                  <h3>{m.name}</h3>
+                  <dl>
+                    {ROWS.map((r) => (
+                      <div key={r}>
+                        <dt>{r}</dt>
+                        <dd>{m.rows[r]}</dd>
+                      </div>
+                    ))}
+                  </dl>
+                </article>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        <Ticks />
+
+        <section className="band" id="connect" aria-labelledby="connect-title">
+          <div className="wrap">
+            <div className="band-text">
+              <h2 id="connect-title">Add it to your agent with one command</h2>
+              <p>
+                Meterra runs next to the agent, so the agent&apos;s key never leaves its machine.{" "}
+                <Link href="/docs#connect">Setup guide</Link>
+              </p>
+            </div>
+            <AgentSetup />
+          </div>
+        </section>
+
+        <Ticks />
+
+        <section className="band pricing" id="pricing" aria-labelledby="pricing-title">
+          <div className="wrap">
+            <h2 id="pricing-title" className="fee">
+              <span className="sr">Pricing: </span>1%
+            </h2>
+            <p className="fee-text">
+              Of the compute actually delivered, taken when a job settles. Nothing on failed jobs, refunds or money sitting in your
+              vault.
+            </p>
+            <div className="pricing-cta">
+              <Link className="btn btn-primary" href={PRIMARY_CTA.href}>
+                {PRIMARY_CTA.label}
               </Link>
-              <Link className="btn" href="/docs">
+              <Link className="text-link" href="/docs">
                 Read the docs
               </Link>
             </div>

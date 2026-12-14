@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { LegalPage } from "@/components/LegalPage";
 import { SITE } from "@/lib/site";
 
-export const metadata: Metadata = { title: "Privacy Policy", description: "What Meterra collects, what it does not, and where your data goes." };
+export const metadata: Metadata = { alternates: { canonical: "/privacy" }, title: "Privacy Policy", description: "What Meterra collects, what it does not, and where your data goes." };
 
 export default function Privacy() {
   return (

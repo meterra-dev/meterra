@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
+import { PRIMARY_CTA } from "@/lib/site";
 
 const LINKS = [
   { href: "/#how-it-works", label: "How it works" },
@@ -26,17 +27,22 @@ export function SiteHeader() {
   return (
     <header className="site-header">
       <div className="wrap">
-        <Link href="/" className="logo-link" aria-label="Meterra home">
-          <img src="/logo.svg" alt="Meterra" width={165} height={30} />
-        </Link>
+        <div className="brand-line">
+          <Link href="/" className="logo-link" aria-label="Meterra home">
+            <img src="/logo.svg" alt="Meterra" width={154} height={28} />
+          </Link>
+          <a href="#preview" className="badge" title="What preview means">
+            Preview
+          </a>
+        </div>
         <nav className="nav" aria-label="Main">
           {LINKS.map((l) => (
             <Link key={l.href} href={l.href} aria-current={pathname === l.href ? "page" : undefined}>
               {l.label}
             </Link>
           ))}
-          <Link href="/app" className="btn btn-sm btn-primary">
-            Open dashboard
+          <Link href={PRIMARY_CTA.href} className="btn btn-sm btn-primary">
+            {PRIMARY_CTA.label}
           </Link>
         </nav>
         <button
@@ -62,8 +68,8 @@ export function SiteHeader() {
             {l.label}
           </Link>
         ))}
-        <Link href="/app" className="btn btn-primary" onClick={() => setOpen(false)}>
-          Open dashboard
+        <Link href={PRIMARY_CTA.href} className="btn btn-primary" onClick={() => setOpen(false)}>
+          {PRIMARY_CTA.label}
         </Link>
       </nav>
     </header>

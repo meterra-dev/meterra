@@ -243,10 +243,9 @@ export function Dashboard({ factory }: { factory: Address | null }) {
           <div className="left">
             <Link href="/" className="logo-link" aria-label="Meterra home">
               <img className="logo-full" src="/logo.svg" alt="Meterra" width={154} height={28} />
-              <img className="logo-mark" src="/mark.svg" alt="Meterra" width={29} height={28} />
             </Link>
             <span className="net">
-              <span className="dot" aria-hidden="true" />
+              <span className="swatch" aria-hidden="true" />
               <span className="net-name">{CHAIN.name}</span>
             </span>
           </div>
