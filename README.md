@@ -1,4 +1,9 @@
-<p align="center"><img src="brand/logo.svg" alt="Meterra" width="320"></p>
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="brand/logo.svg">
+    <img src="brand/logo-on-light.svg" alt="Meterra" width="320">
+  </picture>
+</p>
 
 <p align="center">Let AI agents buy GPU compute across marketplaces, paid in USDG from a vault on Robinhood Chain that only you control.</p>
 
