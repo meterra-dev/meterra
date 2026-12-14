@@ -1,7 +1,7 @@
 import type { Metadata, Viewport } from "next";
-import "@fontsource-variable/archivo/standard.css";
-import "@fontsource-variable/instrument-sans/index.css";
-import "@fontsource/ibm-plex-mono/400.css";
+import "@fontsource-variable/bricolage-grotesque/standard.css";
+import "@fontsource-variable/hanken-grotesk/index.css";
+import "@fontsource-variable/jetbrains-mono/index.css";
 import "./globals.css";
 import { SITE } from "@/lib/site";
 
@@ -37,7 +37,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#1B1230",
+  themeColor: "#16191D",
   width: "device-width",
   initialScale: 1,
 };

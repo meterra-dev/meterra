@@ -10,11 +10,9 @@ export function SiteFooter() {
         <div className="top">
           <div className="brand">
             <Link href="/" aria-label="Meterra home" className="logo-link">
-              <img src="/logo-paper.svg" alt="Meterra" width={187} height={34} />
+              <img src="/logo.svg" alt="Meterra" width={143} height={26} />
             </Link>
-            <p className="tagline" aria-label="Measure, procure, settle">
-              MEASURE<i aria-hidden="true">•</i>PROCURE<i aria-hidden="true">•</i>SETTLE
-            </p>
+            <p>Measure, procure, settle. GPU budgets for AI agents, paid in USDG.</p>
           </div>
           <nav className="footer-links" aria-label="Footer">
             <Link href="/app">Dashboard</Link>

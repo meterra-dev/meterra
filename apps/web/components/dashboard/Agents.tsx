@@ -84,7 +84,7 @@ export function Agents({ vault, isOwner, run, send }: { vault: VaultView; isOwne
                     <div style={{ flex: "1 1 220px" }}>
                       <MoneyField label="New allowance" value={editValue} onChange={setEditValue} error={amountError(editValue, { allowZero: true })} />
                     </div>
-                    <button type="submit" className="btn btn-flare btn-sm" style={{ alignSelf: "end" }}>
+                    <button type="submit" className="btn btn-primary btn-sm" style={{ alignSelf: "end" }}>
                       Save
                     </button>
                     <button type="button" className="btn btn-ghost btn-sm" style={{ alignSelf: "end" }} onClick={() => setEditing(null)}>
@@ -127,7 +127,7 @@ export function Agents({ vault, isOwner, run, send }: { vault: VaultView; isOwne
               <MoneyField label="Allowance" value={allowance} onChange={setAllowance} error={touched ? allowErr : null} hint="The most it may commit in total" />
             </div>
             <div className="actions-row">
-              <button type="submit" className="btn btn-flare btn-sm">
+              <button type="submit" className="btn btn-primary btn-sm">
                 Add agent
               </button>
             </div>

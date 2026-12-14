@@ -35,7 +35,7 @@ export function SiteHeader() {
               {l.label}
             </Link>
           ))}
-          <Link href="/app" className="btn btn-sm btn-flare">
+          <Link href="/app" className="btn btn-sm btn-primary">
             Open dashboard
           </Link>
         </nav>
@@ -62,7 +62,7 @@ export function SiteHeader() {
             {l.label}
           </Link>
         ))}
-        <Link href="/app" className="btn btn-flare" onClick={() => setOpen(false)}>
+        <Link href="/app" className="btn btn-primary" onClick={() => setOpen(false)}>
           Open dashboard
         </Link>
       </nav>

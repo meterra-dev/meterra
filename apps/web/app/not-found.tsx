@@ -13,7 +13,7 @@ export default function NotFound() {
         <h1 className="sr">Page not found</h1>
         <p>This page does not exist. The link may be old, or the address may have a typo.</p>
         <div className="actions">
-          <Link className="btn btn-flare" href="/">
+          <Link className="btn btn-primary" href="/">
             Go to the home page
           </Link>
           <Link className="btn" href="/docs">

@@ -13,6 +13,14 @@ export type Send = (calls: VaultCall[]) => Promise<`0x${string}`>;
 const MARKETS: MarketplaceSlug[] = ["tensorgrid", "latens", "idlex"];
 const INDEXED = ["H100", "A100", "H200", "L40S", "RTX 4090"];
 
+type Section = "limits" | "approvals" | "addresses" | "funds";
+const SECTIONS: { id: Section; label: string }[] = [
+  { id: "limits", label: "Limits" },
+  { id: "approvals", label: "Approvals" },
+  { id: "addresses", label: "Payment addresses" },
+  { id: "funds", label: "Funds" },
+];
+
 export function Controls({
   vault,
   isOwner,
@@ -31,18 +39,62 @@ export function Controls({
   walletBalance: string | null;
 }) {
   const disabled = !isOwner;
+  const [section, setSection] = useState<Section>("limits");
+  const sections = SECTIONS.filter((x) => x.id !== "funds" || account);
+  const shown = sections.some((x) => x.id === section) ? section : "limits";
+  const ids = sections.map((x) => x.id);
+  const pick = (id: Section, focus = false) => {
+    setSection(id);
+    if (focus) document.getElementById(`controls-${id}`)?.focus();
+  };
+
   return (
-    <div className="stack" style={{ marginTop: 24 }}>
+    <div style={{ marginTop: 24 }}>
       {!isOwner && (
-        <p className="empty" role="note">
+        <p className="empty" role="note" style={{ marginTop: 0, marginBottom: 4 }}>
           <strong>View only.</strong>
           Only the vault&apos;s owner can change these settings. Connect the owner wallet to edit them.
         </p>
       )}
-      <PolicyPanel vault={vault} disabled={disabled} run={run} send={send} />
-      <ApprovalsPanel vault={vault} disabled={disabled} run={run} send={send} />
-      <DestinationsPanel vault={vault} disabled={disabled} run={run} send={send} />
-      {account && <FundsPanel vault={vault} account={account} disabled={disabled} run={run} send={send} deposit={deposit} walletBalance={walletBalance} />}
+      <div className="segments" role="tablist" aria-label="Vault settings" style={isOwner ? { marginTop: 0 } : undefined}>
+        {sections.map((x) => (
+          <button
+            key={x.id}
+            id={`controls-${x.id}`}
+            type="button"
+            role="tab"
+            className="segment"
+            aria-selected={x.id === shown}
+            aria-controls={`controls-${x.id}-panel`}
+            tabIndex={x.id === shown ? 0 : -1}
+            onClick={() => pick(x.id)}
+            onKeyDown={(e) => {
+              const i = ids.indexOf(shown);
+              const next =
+                e.key === "ArrowRight" ? ids[(i + 1) % ids.length] : e.key === "ArrowLeft" ? ids[(i + ids.length - 1) % ids.length] : undefined;
+              if (!next) return;
+              e.preventDefault();
+              pick(next, true);
+            }}
+          >
+            {x.label}
+          </button>
+        ))}
+      </div>
+      <div id="controls-limits-panel" role="tabpanel" aria-labelledby="controls-limits" className="segment-panel" hidden={shown !== "limits"}>
+        <PolicyPanel vault={vault} disabled={disabled} run={run} send={send} />
+      </div>
+      <div id="controls-approvals-panel" role="tabpanel" aria-labelledby="controls-approvals" className="segment-panel" hidden={shown !== "approvals"}>
+        <ApprovalsPanel vault={vault} disabled={disabled} run={run} send={send} />
+      </div>
+      <div id="controls-addresses-panel" role="tabpanel" aria-labelledby="controls-addresses" className="segment-panel" hidden={shown !== "addresses"}>
+        <DestinationsPanel vault={vault} disabled={disabled} run={run} send={send} />
+      </div>
+      {account && (
+        <div id="controls-funds-panel" role="tabpanel" aria-labelledby="controls-funds" className="segment-panel" hidden={shown !== "funds"}>
+          <FundsPanel vault={vault} account={account} disabled={disabled} run={run} send={send} deposit={deposit} walletBalance={walletBalance} />
+        </div>
+      )}
     </div>
   );
 }
@@ -106,7 +158,7 @@ function PolicyPanel({ vault, disabled, run, send }: { vault: VaultView; disable
         </div>
         {perJobOverDaily && <p className="muted" style={{ fontSize: 14 }}>The per-job limit is above the daily limit, so the daily limit is what applies.</p>}
         <div className="actions-row">
-          <button type="submit" className="btn btn-flare btn-sm" disabled={disabled || !changed}>
+          <button type="submit" className="btn btn-primary btn-sm" disabled={disabled || !changed}>
             Save limits
           </button>
           {changed && !disabled && (
@@ -174,7 +226,7 @@ function ApprovalsPanel({ vault, disabled, run, send }: { vault: VaultView; disa
       <div className="actions-row" style={{ marginTop: 18 }}>
         <button
           type="button"
-          className="btn btn-flare btn-sm"
+          className="btn btn-primary btn-sm"
           disabled={disabled || !changed}
           onClick={() => {
             const calls: { functionName: string; args: readonly unknown[] }[] = [];
@@ -295,7 +347,7 @@ function DestinationsPanel({ vault, disabled, run, send }: { vault: VaultView; d
             </label>
           )}
           <div className="actions-row">
-            <button type="submit" className="btn btn-flare btn-sm">
+            <button type="submit" className="btn btn-primary btn-sm">
               Add address
             </button>
           </div>
@@ -371,7 +423,7 @@ function FundsPanel({
         >
           <MoneyField label="Deposit" value={inAmount} onChange={setIn} error={touchedIn ? inErr : null} hint={walletBalance !== null ? `${money(walletBalance)} USDG in your wallet` : "Reading your wallet balance"} />
           <div className="actions-row">
-            <button type="submit" className="btn btn-flare btn-sm">
+            <button type="submit" className="btn btn-primary btn-sm">
               Deposit
             </button>
             {walletBalance !== null && Number(walletBalance) > 0 && (

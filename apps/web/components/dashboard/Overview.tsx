@@ -58,7 +58,7 @@ export function Overview({
             an agent.
           </p>
           <div className="actions-row" style={{ marginTop: 16 }}>
-            <button type="button" className="btn btn-flare btn-sm" onClick={() => onTab("controls")}>
+            <button type="button" className="btn btn-primary btn-sm" onClick={() => onTab("controls")}>
               Set limits
             </button>
             <button type="button" className="btn btn-sm" onClick={() => onTab("agents")}>

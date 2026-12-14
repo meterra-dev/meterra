@@ -242,7 +242,7 @@ export function Dashboard({ factory }: { factory: Address | null }) {
         <div className="wrap">
           <div className="left">
             <Link href="/" className="logo-link" aria-label="Meterra home">
-              <img className="logo-full" src="/logo-paper.svg" alt="Meterra" width={154} height={28} />
+              <img className="logo-full" src="/logo.svg" alt="Meterra" width={154} height={28} />
               <img className="logo-mark" src="/mark.svg" alt="Meterra" width={29} height={28} />
             </Link>
             <span className="net">
@@ -267,7 +267,7 @@ export function Dashboard({ factory }: { factory: Address | null }) {
               </span>
             </button>
           ) : (
-            <button type="button" className="btn btn-flare btn-sm" onClick={() => void connect()} disabled={connecting}>
+            <button type="button" className="btn btn-primary btn-sm" onClick={() => void connect()} disabled={connecting}>
               {connecting ? "Connecting..." : "Connect wallet"}
             </button>
           )}
@@ -282,7 +282,7 @@ export function Dashboard({ factory }: { factory: Address | null }) {
                 <h1>Open your vault</h1>
                 <p className="lead">Connect the wallet that owns your vault to fund it, set its limits and add agents.</p>
                 <div className="actions-row" style={{ marginTop: 24 }}>
-                  <button type="button" className="btn btn-flare" onClick={() => void connect()} disabled={connecting}>
+                  <button type="button" className="btn btn-primary" onClick={() => void connect()} disabled={connecting}>
                     {connecting ? "Connecting..." : "Connect wallet"}
                   </button>
                   <Link href="/docs#vault" className="btn">
@@ -313,7 +313,7 @@ export function Dashboard({ factory }: { factory: Address | null }) {
                 <div className="actions-row" style={{ marginTop: 24 }}>
                   <button
                     type="button"
-                    className="btn btn-flare"
+                    className="btn btn-primary"
                     onClick={async () => {
                       const ok = await run("Create the vault", createVault);
                       if (ok) await afterCreate();
