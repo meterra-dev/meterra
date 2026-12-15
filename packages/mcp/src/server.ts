@@ -4,7 +4,7 @@ import type { MeterraService } from "./service";
 import { TOOLS, callTool } from "./tools";
 import { toJson } from "./format";
 
-export const SERVER_INFO = { name: "meterra", version: "0.2.0" } as const;
+export const SERVER_INFO = { name: "meterra", version: "0.2.1" } as const;
 
 const INSTRUCTIONS = `Meterra lets you buy GPU compute across marketplaces within a budget your owner set on chain.
 Typical flow: vault (see your limits) -> gpu_quote (compare offers) -> gpu_rent or run_job -> gpu_status -> gpu_stop -> receipts.

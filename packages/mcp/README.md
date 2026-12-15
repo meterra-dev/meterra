@@ -65,4 +65,6 @@ Transaction records, including rental access tokens, are kept in `~/.meterra/<va
 
 When a purchase needs a payment address the owner has not approved yet, nothing is paid and the tool answers with `approval_needed` and an `approve_url`. The agent sends that link to its owner; it opens the dashboard on that address, and one confirmation approves it.
 
-Source and docs: https://github.com/meterra-dev/meterra
+Website and dashboard: https://www.meterra.site
+Docs: https://www.meterra.site/docs
+Source: https://github.com/meterra-dev/meterra

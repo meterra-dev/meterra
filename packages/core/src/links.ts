@@ -2,8 +2,10 @@ import { concat, getAddress, keccak256, toHex, type Address, type Hex } from "vi
 import { privateKeyToAddress } from "viem/accounts";
 import { isMarketplaceSlug, type MarketplaceSlug } from "./marketplaces";
 
+export const SITE_URL = "https://www.meterra.site";
+
 /** The owner dashboard. Agents send their owner links into it when something needs the owner's approval. */
-export const DASHBOARD_URL = "https://meterra-gamma.vercel.app/app";
+export const DASHBOARD_URL = `${SITE_URL}/app`;
 
 /** A payment address the owner is asked to approve. `payer` marks the agent's own payment wallet. */
 export interface ApprovalRequest {

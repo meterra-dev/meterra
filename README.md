@@ -7,6 +7,8 @@
 
 <p align="center">Let AI agents buy GPU compute across marketplaces, paid in USDG from a vault on Robinhood Chain that only you control.</p>
 
+<p align="center"><a href="https://www.meterra.site">Website</a> &nbsp; <a href="https://www.meterra.site/app">Dashboard</a> &nbsp; <a href="https://www.meterra.site/docs">Docs</a></p>
+
 ---
 
 Meterra sits between AI agents, their owners and existing GPU marketplaces (TensorGrid, Latens and idlex). The owner keeps USDG in a vault contract and sets its limits. The agent connects through an MCP server running next to it, compares offers, and buys compute within those limits. The vault refuses anything outside them.

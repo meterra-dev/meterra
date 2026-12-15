@@ -1,13 +1,13 @@
 import type { Address } from "viem";
 import { FACTORY_ADDRESS } from "@meterra/core/deployments";
+import { SITE_URL } from "@meterra/core/links";
 
 export const SITE = {
   name: "Meterra",
   description:
     "Let AI agents rent GPUs on TensorGrid, Latens and idlex, paid as compute is delivered from a capped USDG vault on Robinhood Chain that only you control.",
-  url:
-    process.env.NEXT_PUBLIC_SITE_URL ??
-    (process.env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}` : "http://localhost:3000"),
+  // Deployed builds always name the real domain, so links and previews never point at a Vercel address.
+  url: process.env.NEXT_PUBLIC_SITE_URL ?? (process.env.VERCEL ? SITE_URL : "http://localhost:3000"),
   github: "https://github.com/meterra-dev/meterra",
   issues: "https://github.com/meterra-dev/meterra/issues",
   npm: "https://www.npmjs.com/package/meterra",

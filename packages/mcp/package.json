@@ -1,10 +1,10 @@
 {
   "name": "meterra",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Meterra MCP server and CLI: let AI agents buy GPU compute across marketplaces within owner-set USDG budgets on Robinhood Chain.",
   "type": "module",
   "license": "MIT",
-  "homepage": "https://github.com/meterra-dev/meterra#readme",
+  "homepage": "https://www.meterra.site",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/meterra-dev/meterra.git",
