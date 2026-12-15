@@ -1,17 +1,32 @@
 name: Release
 
 # Builds Meterra as one standalone program per platform, so agents need no Node.js, and publishes
-# them with a SHA256SUMS file on a GitHub release. The installers on the website download from there.
+# them with a SHA256SUMS file on a GitHub release tagged with the package version. The installers on
+# the website download from there. Run it from the Actions tab after bumping packages/mcp/package.json.
 
 on:
-  push:
-    tags: ["v*"]
+  workflow_dispatch:
 
 permissions:
   contents: write
 
 jobs:
+  version:
+    runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.v.outputs.tag }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: v
+        run: |
+          tag="v$(node -p "require('./packages/mcp/package.json').version")"
+          if git ls-remote --exit-code --tags origin "refs/tags/$tag" >/dev/null; then
+            echo "$tag is already released. Bump the version in packages/mcp/package.json first."; exit 1
+          fi
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+
   build:
+    needs: version
     strategy:
       matrix:
         include:
@@ -22,6 +37,8 @@ jobs:
             targets: "bun-darwin-arm64=meterra-darwin-arm64 bun-darwin-x64=meterra-darwin-x64"
             smoke: meterra-darwin-arm64
     runs-on: ${{ matrix.os }}
+    env:
+      TAG: ${{ needs.version.outputs.tag }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -32,11 +49,6 @@ jobs:
         with:
           bun-version: 1.4.4
       - run: npm ci
-      - name: The tag matches the package version
-        shell: bash
-        run: |
-          want="v$(node -p "require('./packages/mcp/package.json').version")"
-          [ "$want" = "$GITHUB_REF_NAME" ] || { echo "Tag $GITHUB_REF_NAME does not match package version $want"; exit 1; }
       - name: Build
         shell: bash
         run: |
@@ -52,7 +64,7 @@ jobs:
         shell: bash
         run: |
           out="$(./dist-bin/${{ matrix.smoke }} --version)"
-          [ "v$out" = "$GITHUB_REF_NAME" ] || { echo "Reported $out"; exit 1; }
+          [ "v$out" = "$TAG" ] || { echo "Reported $out"; exit 1; }
           ./dist-bin/${{ matrix.smoke }} --help | head -3
       - uses: actions/upload-artifact@v4
         with:
@@ -60,8 +72,10 @@ jobs:
           path: dist-bin/*
 
   windows-check:
-    needs: build
+    needs: [version, build]
     runs-on: windows-latest
+    env:
+      TAG: ${{ needs.version.outputs.tag }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
@@ -72,7 +86,7 @@ jobs:
         shell: pwsh
         run: |
           $v = & .\rel\meterra-windows-x64.exe --version
-          if ("v$v" -ne $env:GITHUB_REF_NAME) { throw "Reported $v" }
+          if ("v$v" -ne $env:TAG) { throw "Reported $v" }
       - name: The Windows installer installs, checks the checksum and sets up an agent
         shell: pwsh
         run: |
@@ -98,8 +112,10 @@ jobs:
           Stop-Process $server
 
   release:
-    needs: [build, windows-check]
+    needs: [version, build, windows-check]
     runs-on: ubuntu-latest
+    env:
+      TAG: ${{ needs.version.outputs.tag }}
     steps:
       - uses: actions/download-artifact@v4
         with:
@@ -118,7 +134,8 @@ jobs:
             "Install on Windows (PowerShell): \`irm https://www.meterra.site/install.ps1 | iex\`" \
             "" \
             "Already installed: \`meterra update\`" > notes.md
-          gh release create "$GITHUB_REF_NAME" dist-bin/* \
+          gh release create "$TAG" dist-bin/* \
             --repo "$GITHUB_REPOSITORY" \
-            --title "Meterra $GITHUB_REF_NAME" \
+            --target "$GITHUB_SHA" \
+            --title "Meterra $TAG" \
             --notes-file notes.md
