@@ -3,11 +3,14 @@ import type { Address } from "viem";
 /** Meterra factories deployed by the project, by chain id. */
 export const FACTORY_ADDRESS: Record<number, Address> = {
   // Robinhood Chain mainnet, deployed December 15, 2026.
-  4663: "0xa05bf1c75C233Fe54685553506D3122aeFFcB6d2",
+  4663: "0x7E663CcC6a2A726a2D505702D2cdABF3DE2699Fb",
 };
 
-/** Meterra backup-funding factories, by chain id. Empty until one is deployed. */
-export const FUNDING_FACTORY_ADDRESS: Record<number, Address> = {};
+/** Meterra backup-funding factories, by chain id. */
+export const FUNDING_FACTORY_ADDRESS: Record<number, Address> = {
+  // Robinhood Chain mainnet, deployed December 15, 2026.
+  4663: "0x4B2636A9771E465B51e511409BA78b48511D66Cd",
+};
 
 /** Lending protocols that backup funding draws on, by chain id. */
 export const LENDING_ADDRESSES: Record<
