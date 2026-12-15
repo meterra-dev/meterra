@@ -2,7 +2,7 @@
 
 import type { EIP1193Provider } from "viem";
 import { CHAIN, setWalletProvider, store } from "./wallet";
-import { SITE, WALLETCONNECT_PROJECT_ID } from "./site";
+import { WALLETCONNECT_PROJECT_ID } from "./site";
 
 /** A browser wallet announced through EIP-6963, so several installed wallets can each be picked. */
 export interface BrowserWallet {
@@ -56,8 +56,9 @@ function walletConnect(): Promise<WcProvider> {
         metadata: {
           name: "Meterra",
           description: "GPU budgets for AI agents on Robinhood Chain",
-          url: SITE.url,
-          icons: [`${SITE.url}/icon-192.png`],
+          // The page's own origin, which is what wallets and the relay compare against.
+          url: window.location.origin,
+          icons: [`${window.location.origin}/icon-192.png`],
         },
       }) as unknown as Promise<WcProvider>,
   );

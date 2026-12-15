@@ -7,7 +7,8 @@ export const SITE = {
   description:
     "Let AI agents rent GPUs on TensorGrid, Latens and idlex, paid as compute is delivered from a capped USDG vault on Robinhood Chain that only you control.",
   // Deployed builds always name the real domain, so links and previews never point at a Vercel address.
-  url: process.env.NEXT_PUBLIC_SITE_URL ?? (process.env.VERCEL ? SITE_URL : "http://localhost:3000"),
+  // VERCEL is only visible to the server, so the browser bundle goes by NODE_ENV, which both sides see.
+  url: process.env.NEXT_PUBLIC_SITE_URL ?? (process.env.VERCEL || process.env.NODE_ENV === "production" ? SITE_URL : "http://localhost:3000"),
   github: "https://github.com/meterra-dev/meterra",
   issues: "https://github.com/meterra-dev/meterra/issues",
   npm: "https://www.npmjs.com/package/meterra",
