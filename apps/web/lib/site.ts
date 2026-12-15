@@ -27,4 +27,4 @@ export const PRIMARY_CTA = FACTORY ? { href: "/app", label: "Open dashboard" } :
 export const RPC_URL = process.env.METERRA_RPC_URL || undefined;
 
 /** WalletConnect (Reown) project for phone and desktop wallets. Public by design; the dashboard limits it to this site's domains. */
-export const WALLETCONNECT_PROJECT_ID = process.env.NEXT_PUBLIC_WALLETCONNECT_PROJECT_ID?.trim() || "";
+export const WALLETCONNECT_PROJECT_ID = process.env.NEXT_PUBLIC_WALLETCONNECT_PROJECT_ID?.trim() || "152f2029bcad99c7cde66fc9958b8f2d";
