@@ -76,15 +76,15 @@ export function FirstSteps({
         </li>
         <li data-state={hasAgent ? "done" : next === 2 ? "now" : "later"}>
           <div className="step-head">
-            <strong>Create your agent</strong>
+            <strong>Connect your agent</strong>
             {hasAgent && <span className="step-done">Done</span>}
           </div>
           {!hasAgent && (
             <>
-              <p>Makes a wallet for your agent and gives you one command to paste into your agent app.</p>
+              <p>One command on your agent&apos;s computer installs Meterra and sends you a link to approve the agent.</p>
               {next === 2 && (
                 <button type="button" className="pill pill-mint pill-small" onClick={onAgents}>
-                  Create agent
+                  Get the command
                 </button>
               )}
             </>

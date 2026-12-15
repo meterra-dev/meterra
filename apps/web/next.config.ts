@@ -16,7 +16,12 @@ const config: NextConfig = {
     return [{ source: "/:path*", has: [{ type: "host", value: "meterra-gamma.vercel.app" }], destination: "https://www.meterra.site/:path*", permanent: true }];
   },
   async headers() {
-    return [{ source: "/:path*", headers: securityHeaders }];
+    const script = [{ key: "Content-Type", value: "text/plain; charset=utf-8" }, { key: "Cache-Control", value: "public, max-age=300" }];
+    return [
+      { source: "/:path*", headers: securityHeaders },
+      { source: "/install.sh", headers: script },
+      { source: "/install.ps1", headers: script },
+    ];
   },
 };
 

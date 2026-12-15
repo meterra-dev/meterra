@@ -28,8 +28,12 @@ Meterra sits between AI agents, their owners and existing GPU marketplaces (Tens
 ## How it works
 
 1. The owner creates a vault (it starts with recommended limits and every marketplace and GPU model allowed) and adds USDG.
-2. The owner creates an agent in the dashboard: a new wallet made in the browser, added with an allowance and sent a little ETH for gas. The dashboard gives one command to paste into the agent app.
-3. The agent runs `npx -y meterra` with its own key. It signs the vault in to TensorGrid, finds or makes an SSH key and derives its payment wallet by itself. When it needs a payment address the owner has not approved, it sends the owner a dashboard link that approves it in one step.
+2. On the agent's computer, one command installs Meterra (a standalone program, no Node.js needed), makes the agent's wallet there and connects the agent apps it finds:
+   - macOS or Linux: `curl -fsSL https://www.meterra.site/install.sh | sh -s 0xYourVault`
+   - Windows: `$env:METERRA_VAULT='0xYourVault'; irm https://www.meterra.site/install.ps1 | iex`
+
+   It opens a dashboard link where the owner approves the agent with an allowance and sends it a little ETH for gas.
+3. The agent signs the vault in to TensorGrid, finds or makes an SSH key and derives its payment wallet by itself. When it needs a payment address the owner has not approved, it sends the owner a dashboard link that approves it in one step.
 4. It calls `gpu_quote`, then `gpu_rent` or `run_job`. Meterra checks the policy, commits the amount in the vault, pays the marketplace's approved address and starts the work.
 5. `gpu_stop` reconciles billed time against what was observed, writes a receipt, stores its hash in the vault job and returns unused funds.
 6. Meterra's settler records the settlement and takes 1% of delivered compute. The contract caps the fee at 1%.

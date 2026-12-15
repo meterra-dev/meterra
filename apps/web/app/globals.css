@@ -1203,42 +1203,10 @@ pre {
 }
 
 /* Agent setup. */
-.frameworks {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0 4px;
-  margin-top: 28px;
-  border-bottom: 1px solid var(--line);
-}
 
-.framework {
-  position: relative;
-  min-height: 44px;
-  padding: 0 12px;
-  border: 0;
-  background: none;
-  color: var(--mute);
-  font: 600 15px/1 var(--sans);
-  cursor: pointer;
-}
 
-.framework:hover {
-  color: var(--text);
-}
 
-.framework[aria-selected="true"] {
-  color: var(--text);
-}
 
-.framework[aria-selected="true"]::after {
-  content: "";
-  position: absolute;
-  left: 10px;
-  right: 10px;
-  bottom: -1px;
-  height: 2px;
-  background: var(--mint);
-}
 
 .snippet {
   position: relative;
@@ -2364,4 +2332,91 @@ select.entry-box {
   outline: 2px solid var(--mint);
   outline-offset: 3px;
   border-radius: 4px;
+}
+
+.os-switch {
+  margin-top: 18px;
+  background: var(--bg);
+}
+
+.os-switch + .snippet {
+  margin-top: 12px;
+}
+
+/* ------------------------------------------------------------------ wallet chooser */
+
+.wallet-dialog {
+  width: min(420px, calc(100vw - 32px));
+  padding: 0;
+  border: 1px solid var(--line-2);
+  border-radius: 16px;
+  background: var(--raise);
+  color: var(--text);
+}
+
+.wallet-dialog::backdrop {
+  background: color-mix(in srgb, #0b1512 78%, transparent);
+}
+
+.wallet-dialog-body {
+  padding: 24px;
+}
+
+.wallet-dialog h2 {
+  font-size: 22px;
+  margin: 0;
+}
+
+.wallet-choices {
+  list-style: none;
+  margin: 16px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+
+.wallet-choice {
+  width: 100%;
+  min-height: 56px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 10px 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--bg);
+  color: var(--text);
+  font: 600 16px/1.3 var(--sans);
+  text-align: left;
+  cursor: pointer;
+}
+
+.wallet-choice:hover,
+.wallet-choice:focus-visible {
+  border-color: var(--mint-dim);
+}
+
+.wallet-choice:focus-visible {
+  outline: 2px solid var(--mint);
+  outline-offset: 2px;
+}
+
+.wallet-choice img,
+.wallet-choice svg,
+.wallet-choice-blank {
+  flex: 0 0 28px;
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+}
+
+.wallet-choice-blank {
+  background: var(--raise-2);
+}
+
+.wallet-choice small {
+  display: block;
+  font-weight: 400;
+  font-size: 13px;
+  color: var(--mute);
 }

@@ -9,7 +9,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ nam
   const def = TOOLS.find((t) => t.name === name);
   if (!def) return json({ error: `No tool named ${name}`, code: "not_found" }, { status: 404 });
   if (def.local) {
-    return json({ error: `${name} runs only next to the agent, where its key and records are.`, code: "local_only", hint: "Run npx -y meterra with METERRA_VAULT and METERRA_AGENT_KEY set." }, { status: 403 });
+    return json({ error: `${name} runs only next to the agent, where its key and records are.`, code: "local_only", hint: "Install Meterra on the agent's computer with the command on your dashboard: https://www.meterra.site/app" }, { status: 403 });
   }
   let body: unknown = {};
   const text = await request.text();

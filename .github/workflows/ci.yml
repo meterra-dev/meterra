@@ -28,6 +28,16 @@ jobs:
         run: npx tsc --noEmit -p packages/core && npx tsc --noEmit -p packages/mcp && npx tsc --noEmit -p apps/web
       - name: Build the CLI
         run: npm run build -w meterra
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.4
+      - name: Build the standalone program and run it
+        run: |
+          bun build packages/mcp/src/cli.ts --compile --minify --target=bun-linux-x64-baseline --outfile /tmp/meterra
+          /tmp/meterra --version
+      - name: Agent tests under the standalone runtime
+        working-directory: packages/mcp
+        run: bun test test/setup.e2e.test.ts test/service.e2e.test.ts test/local.test.ts test/setup.test.ts
       - name: Core and MCP tests (with a local anvil chain)
         run: npm test
       - name: Website build

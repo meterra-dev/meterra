@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { SiteHeader } from "@/components/SiteHeader";
 import { SiteFooter } from "@/components/SiteFooter";
-import { SETUPS } from "@/lib/setups";
 import { FACTORY, NETWORK, SITE } from "@/lib/site";
 
 export const metadata: Metadata = { alternates: { canonical: "/docs" },
@@ -95,9 +94,9 @@ export default function Docs() {
               time zone.
             </li>
             <li>
-              <strong>Create the agent.</strong> On the Agents tab, Create agent makes a new wallet for the agent in your browser, adds
-              it to the vault with an allowance (the most it may commit in total before you top it up) and sends it a little ETH for
-              network fees. You get one command, with the vault and the agent&apos;s key filled in, to paste into your agent app.
+              <strong>Connect the agent.</strong> Run the command on the Agents tab on your agent&apos;s computer (see{" "}
+              <a href="#connect">Connect an agent</a>). It sends you a link back here, where you approve the agent with an allowance
+              (the most it may commit in total before you top it up) and send it a little ETH for network fees.
             </li>
             <li>
               <strong>Approve payment addresses when asked.</strong> Agents can only pay addresses you approve. The first time an
@@ -114,79 +113,36 @@ export default function Docs() {
             <p style={{ marginTop: 0 }}>
               <strong>Where payment addresses come from.</strong> TensorGrid&apos;s is the credit deposit address of the
               vault&apos;s TensorGrid account, which the agent signs in to by itself. Latens names its treasury address in each
-              quote. For idlex it is the agent&apos;s own payment wallet. <code>npx -y meterra doctor</code> lists the ones the agent
+              quote. For idlex it is the agent&apos;s own payment wallet. <code>meterra doctor</code> lists the ones the agent
               knows about and gives one link to approve them all.
             </p>
           </div>
 
           <h2 id="connect">Connect an agent</h2>
           <p>
-            You need Node.js 20 or newer on the agent&apos;s machine. Create the agent from the <Link href="/app">dashboard</Link> and
-            paste the command it gives you; the commands below show the same thing with placeholders. Everything else sets itself up
-            on first use: the TensorGrid sign-in, an SSH key for rented machines (your own from <code>~/.ssh</code> if you have one)
-            and the agent&apos;s payment wallet. Using a wallet you already have instead? Send it a little ETH on Robinhood Chain for
-            network fees and add its address on the Agents tab.
+            Run one command on the computer where your agent runs. Your <Link href="/app">dashboard</Link> shows it with your vault
+            already filled in. No Node.js needed.
           </p>
-          <div className="handbook-scroll">
-            <table>
-              <thead>
-                <tr>
-                  <th>Setting</th>
-                  <th>What it is</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr>
-                  <td><code>METERRA_VAULT</code></td>
-                  <td>Your vault address. Required to spend.</td>
-                </tr>
-                <tr>
-                  <td><code>METERRA_AGENT_KEY</code></td>
-                  <td>The agent wallet&apos;s private key. Required to spend. It never leaves the machine.</td>
-                </tr>
-                <tr>
-                  <td><code>METERRA_SSH_PUBLIC_KEY</code></td>
-                  <td>Optional SSH key for rented machines. Defaults to yours in <code>~/.ssh</code>, or one Meterra makes in <code>~/.meterra/ssh</code>.</td>
-                </tr>
-                <tr>
-                  <td><code>METERRA_RPC_URL</code></td>
-                  <td>Robinhood Chain RPC. Defaults to the public endpoint; use a provider key for heavy use.</td>
-                </tr>
-                <tr>
-                  <td><code>METERRA_NETWORK</code></td>
-                  <td>
-                    <code>mainnet</code> (default) or <code>testnet</code>.
-                  </td>
-                </tr>
-                <tr>
-                  <td><code>TENSORGRID_API_KEY</code></td>
-                  <td>Optional. Meterra signs the vault in to TensorGrid on first use and keeps the key on this machine.</td>
-                </tr>
-                <tr>
-                  <td><code>METERRA_PAYER_KEY</code></td>
-                  <td>Optional wallet for x402 payments, which a contract cannot sign. Defaults to one derived from the agent key. See Marketplaces.</td>
-                </tr>
-                <tr>
-                  <td><code>IDLEX_API_KEY</code></td>
-                  <td>Optional idlex builder key, for jobs paid from Compute Pass credits.</td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-          {SETUPS.map((s) => (
-            <div key={s.id}>
-              <h3 id={`connect-${s.id}`}>{s.label}</h3>
-              <pre>
-                <code>{s.code}</code>
-              </pre>
-              <p>{s.note}</p>
-            </div>
-          ))}
-          <h3 id="connect-check">Check the setup</h3>
+          <h3>macOS or Linux</h3>
           <pre>
-            <code>{`METERRA_VAULT=0xYourVault METERRA_AGENT_KEY=0x... npx -y meterra doctor`}</code>
+            <code>{`curl -fsSL https://www.meterra.site/install.sh | sh -s 0xYourVault`}</code>
           </pre>
-          <p>It checks the RPC, the agent&apos;s gas balance, the vault and its limits, and every marketplace connection.</p>
+          <h3>Windows (PowerShell)</h3>
+          <pre>
+            <code>{`$env:METERRA_VAULT='0xYourVault'; irm https://www.meterra.site/install.ps1 | iex`}</code>
+          </pre>
+          <p>
+            It installs Meterra, makes the agent&apos;s wallet on that computer (the key never leaves it), and connects Claude Code,
+            Claude Desktop, Cursor, Windsurf, Codex and Hermes if they are installed. Then it opens a link to your dashboard, where
+            you approve the agent and send it a little ETH for network fees. The rest sets itself up on first use: the TensorGrid
+            sign-in, an SSH key for rented machines and the agent&apos;s payment wallet.
+          </p>
+          <p>
+            Any other MCP app starts the server with the command <code>meterra</code>; for the OpenAI Agents SDK that is{" "}
+            <code>{`MCPServerStdio(params={"command": "meterra"})`}</code>. Check everything with <code>meterra doctor</code>, update
+            with <code>meterra update</code>, and see optional settings with <code>meterra --help</code>. With Node.js,{" "}
+            <code>npx -y meterra</code> runs the same commands.
+          </p>
 
           <h2 id="tools">The seven tools</h2>
           <p>Every amount is a USDG decimal string, such as <code>&quot;2.5&quot;</code>. Errors come back with a stable <code>code</code> and a <code>hint</code> saying what to do next.</p>
@@ -225,7 +181,7 @@ export default function Docs() {
 
           <h2 id="api">HTTP API</h2>
           <p>
-            Frameworks without MCP can run the same tools as a local API with <code>npx -y meterra serve</code>. It listens on{" "}
+            Frameworks without MCP can run the same tools as a local API with <code>meterra serve</code>. It listens on{" "}
             <code>127.0.0.1:8402</code> only: <code>GET /v1/tools</code> lists the tools and <code>POST /v1/tools/&lt;name&gt;</code>{" "}
             runs one with a JSON body of its inputs. The MCP server and the API share one service, so they enforce identical rules.
           </p>

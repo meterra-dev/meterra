@@ -5,6 +5,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { encodeFunctionData, formatUnits, getAddress, isAddress, type Address, type Hex } from "viem";
 import { USDG_ADDRESS, dayOffsetFromTimezone, meterraFactoryAbi, meterraVaultAbi, parseApprovals, recommendedSetup, setupArgs, type ApprovalRequest } from "@meterra/core";
 import { CHAIN, clients, currentAccount, ensureChain, explainError, getProvider, requestAccount, shortAddress, store, txUrl } from "@/lib/wallet";
+import { chooseBrowserWallet, connectWalletConnect, findBrowserWallets, forgetWallet, restoreWallet, walletConnectEnabled, walletTurnedOff, type BrowserWallet } from "@/lib/wallets";
+import { WalletPicker } from "./WalletPicker";
 import { Overview } from "./Overview";
 import { Activity } from "./Activity";
 import { Controls, type VaultCall } from "./Controls";
@@ -47,13 +49,22 @@ export function Dashboard({ factory }: { factory: Address | null }) {
   const [lookup, setLookup] = useState("");
   const [lookupTouched, setLookupTouched] = useState(false);
   const [approvals, setApprovals] = useState<ApprovalRequest[]>([]);
+  const [linkedAgent, setLinkedAgent] = useState<Address | null>(null);
+  const [picker, setPicker] = useState<BrowserWallet[] | null>(null);
+  const [providerTick, setProviderTick] = useState(0);
   const toastTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
 
   const isOwner = !!(account && vault && vault.owner.toLowerCase() === account.toLowerCase());
 
-  // Restore a wallet that is already connected, and a vault chosen earlier.
+  // Restore the wallet chosen on an earlier visit, and a vault chosen earlier.
   useEffect(() => {
-    void currentAccount().then((a) => a && setAccount(a)).catch(() => undefined);
+    void restoreWallet()
+      .then(() => (walletTurnedOff() ? null : currentAccount()))
+      .then((a) => {
+        if (a) setAccount(getAddress(a));
+        setProviderTick((t) => t + 1);
+      })
+      .catch(() => undefined);
     // A link from an agent names the vault, a section, and any payment addresses to approve.
     const params = new URLSearchParams(window.location.search);
     const linked = params.get("vault");
@@ -65,12 +76,21 @@ export function Dashboard({ factory }: { factory: Address | null }) {
     const section = params.get("section");
     if (section && SECTIONS.includes(section)) setTab(section as Tab);
     setApprovals(parseApprovals(params.get("approve")));
+    const agentParam = params.get("agent");
+    if (agentParam && isAddress(agentParam)) {
+      setLinkedAgent(getAddress(agentParam));
+      setTab("agents");
+    }
+  }, []);
+
+  // Follow account switches in whichever wallet is in use.
+  useEffect(() => {
     const provider = getProvider();
     if (!provider?.on) return;
     const onAccounts = (accounts: string[]) => setAccount(accounts[0] ? getAddress(accounts[0]) : null);
     provider.on("accountsChanged", onAccounts as never);
     return () => provider.removeListener?.("accountsChanged", onAccounts as never);
-  }, []);
+  }, [providerTick]);
 
   const loadVault = useCallback(async (address: Address, quiet = false) => {
     if (!quiet) setVaultError(null);
@@ -146,6 +166,7 @@ export function Dashboard({ factory }: { factory: Address | null }) {
     store.set("meterra.vault", address);
     setTab("overview");
     setApprovals([]);
+    setLinkedAgent(null);
     clearLinkParams();
   }
 
@@ -154,13 +175,43 @@ export function Dashboard({ factory }: { factory: Address | null }) {
     window.history.replaceState(null, "", window.location.pathname + window.location.hash);
   }
 
+  /** Offers the wallets on this device and WalletConnect; with just one browser wallet and no WalletConnect, uses it directly. */
   async function connect() {
-    setConnecting(true);
     setConnectError(null);
+    const wallets = await findBrowserWallets();
+    if (!walletConnectEnabled && wallets.length <= 1) {
+      if (wallets[0]) chooseBrowserWallet(wallets[0]);
+      return finishConnect();
+    }
+    setPicker(wallets);
+  }
+
+  async function pickWallet(choice: BrowserWallet | "walletconnect") {
+    setPicker(null);
+    setConnectError(null);
+    if (choice === "walletconnect") {
+      setConnecting(true);
+      try {
+        await connectWalletConnect();
+      } catch (error) {
+        setConnecting(false);
+        const msg = (error as Error)?.message ?? "";
+        if (!/reset|closed|rejected/i.test(msg)) setConnectError(explainError(error));
+        return;
+      }
+    } else {
+      chooseBrowserWallet(choice);
+    }
+    return finishConnect();
+  }
+
+  async function finishConnect() {
+    setConnecting(true);
     try {
       const a = await requestAccount();
       await ensureChain();
       setAccount(getAddress(a));
+      setProviderTick((t) => t + 1);
     } catch (error) {
       setConnectError(explainError(error));
     } finally {
@@ -228,6 +279,19 @@ export function Dashboard({ factory }: { factory: Address | null }) {
     return wallet.writeContract(request);
   };
 
+  /** The agent's ETH balance, read from the public RPC so it works before any wallet is connected. */
+  const agentBalance = useCallback(async (who: Address): Promise<bigint> => {
+    if (account) return clients(account).public.getBalance({ address: who });
+    const res = await fetch(CHAIN.rpcUrls.default.http[0]!, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "eth_getBalance", params: [who, "latest"] }),
+    });
+    const body = (await res.json()) as { result?: string };
+    if (!body.result) throw new Error("Could not read the balance.");
+    return BigInt(body.result);
+  }, [account]);
+
   /** Sends the agent a little ETH from the owner's wallet for its network fees. */
   const fundAgent = async (to: Address, wei: bigint): Promise<Hex> => {
     if (!account) throw new Error("Connect the owner wallet first.");
@@ -279,6 +343,7 @@ export function Dashboard({ factory }: { factory: Address | null }) {
               onClick={() => {
                 setAccount(null);
                 setOwnedVaults(null);
+                void forgetWallet();
               }}
             >
               <span className="hexaddr">{shortAddress(account)}</span>
@@ -472,7 +537,22 @@ export function Dashboard({ factory }: { factory: Address | null }) {
                   <Activity jobs={jobs} error={jobsError} isOwner={isOwner} run={run} onClose={(id) => send([{ functionName: "closeJob", args: [BigInt(id), 0, `0x${"00".repeat(32)}`] }])} />
                 )}
                 {tab === "controls" && <Controls vault={vault} isOwner={isOwner} account={account} run={run} send={send} deposit={deposit} walletBalance={walletUsdg} />}
-                {tab === "agents" && <Agents vault={vault} isOwner={isOwner} run={run} send={send} fundAgent={fundAgent} />}
+                {tab === "agents" && (
+                  <Agents
+                    vault={vault}
+                    isOwner={isOwner}
+                    run={run}
+                    send={send}
+                    fundAgent={fundAgent}
+                    agentBalance={agentBalance}
+                    account={account}
+                    linkedAgent={linkedAgent}
+                    onLinkedDone={() => {
+                      setLinkedAgent(null);
+                      clearLinkParams();
+                    }}
+                  />
+                )}
                 <nav className="thumb-nav" aria-label="Vault sections">
                   {TABS.map((t) => (
                     <button key={t.id} type="button" aria-current={tab === t.id ? "page" : undefined} onClick={() => setTab(t.id)}>
@@ -486,6 +566,8 @@ export function Dashboard({ factory }: { factory: Address | null }) {
           </>
         )}
       </main>
+
+      {picker && <WalletPicker wallets={picker} walletConnect={walletConnectEnabled} onPick={(c) => void pickWallet(c)} onClose={() => setPicker(null)} />}
 
       {toast && (
         <div className={toast.kind === "error" ? "tx-toast is-error" : "tx-toast"} role={toast.kind === "error" ? "alert" : "status"} aria-live="polite">

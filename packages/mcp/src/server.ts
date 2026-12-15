@@ -4,7 +4,7 @@ import type { MeterraService } from "./service";
 import { TOOLS, callTool } from "./tools";
 import { toJson } from "./format";
 
-export const SERVER_INFO = { name: "meterra", version: "0.2.1" } as const;
+export const SERVER_INFO = { name: "meterra", version: "0.3.0" } as const;
 
 const INSTRUCTIONS = `Meterra lets you buy GPU compute across marketplaces within a budget your owner set on chain.
 Typical flow: vault (see your limits) -> gpu_quote (compare offers) -> gpu_rent or run_job -> gpu_status -> gpu_stop -> receipts.
@@ -32,7 +32,7 @@ export function createMcpServer(service: MeterraService): McpServer {
                 text: toJson({
                   error: "This tool runs only next to your agent; this hosted Meterra server is read-only.",
                   code: "local_only",
-                  hint: "Run the Meterra MCP server next to your agent with your agent key: npx -y meterra. Setup guide: https://github.com/meterra-dev/meterra#connect-an-agent",
+                  hint: "Spending runs on the agent's own computer. Install Meterra there with the command on your dashboard: https://www.meterra.site/app",
                 }),
               },
             ],

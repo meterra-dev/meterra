@@ -5,15 +5,16 @@ import { join } from "node:path";
 import { createInterface } from "node:readline";
 import { createPublicClient, createWalletClient, getAddress, http, isAddress, type Address, type Hex } from "viem";
 import { privateKeyToAccount } from "viem/accounts";
-import { FACTORY_ADDRESS, USDG_ADDRESS, explorerAddressUrl, meterraFactoryAbi, robinhoodChain, robinhoodTestnet } from "@meterra/core";
+import { FACTORY_ADDRESS, USDG_ADDRESS, explorerAddressUrl, meterraFactoryAbi, meterraVaultAbi, robinhoodChain, robinhoodTestnet } from "@meterra/core";
 import { constructorArgs, deployFactory, preflightDeploy, settleAll, verifyOnBlockscout } from "./operator";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import { formatEther } from "viem";
 import { MARKETPLACES, fromUnits as usdgText } from "@meterra/core";
-import { ConfigError, loadConfig, type MeterraConfig } from "./config";
+import { ConfigError, loadConfig, meterraHome, type MeterraConfig } from "./config";
 import { MeterraService } from "./service";
 import { FileStore } from "./store";
 import { FileLocalState } from "./local";
+import { cleanUpAfterUpdate, isStandalone, openInBrowser, selfUpdate, setupAgent } from "./setup";
 import { createMcpServer, SERVER_INFO } from "./server";
 import { TOOLS, callTool, describeError } from "./tools";
 import { parseUsdg, toJson } from "./format";
@@ -21,33 +22,41 @@ import { parseUsdg, toJson } from "./format";
 const HELP = `meterra ${SERVER_INFO.version}
 Buy GPU compute for AI agents within an owner-set USDG budget on Robinhood Chain.
 
+Getting started
+  meterra setup <vault>          Make this agent's wallet here, connect your agent apps, and get the
+                                 link the vault owner opens to approve it
+
 Usage
-  npx -y meterra                 Start the MCP server on stdio (what agent apps run)
-  npx -y meterra serve [--port]  Start the same seven tools as a local HTTP API (127.0.0.1)
-  npx -y meterra quote [--gpu H100] [--minutes 60] [--max-hourly 3]
-  npx -y meterra vault           Show the vault's budget and this agent's limits
-  npx -y meterra doctor          Check configuration, marketplaces and the vault, with a link
+  meterra                        Start the MCP server on stdio (what agent apps run)
+  meterra serve [--port]         Start the same seven tools as a local HTTP API (127.0.0.1)
+  meterra quote [--gpu H100] [--minutes 60] [--max-hourly 3]
+  meterra vault                  Show the vault's budget and this agent's limits
+  meterra doctor                 Check configuration, marketplaces and the vault, with a link
                                  for anything the owner still needs to approve
-  npx -y meterra tensorgrid-key [--daily-cap 20]
+  meterra update                 Install the latest version of this program
+  meterra tensorgrid-key [--daily-cap 20]
                                  Sign the vault in to TensorGrid now (rentals do this by themselves)
 
 For whoever runs Meterra
-  npx -y meterra deploy          Deploy the Meterra factory (asks for anything not set below)
+  meterra deploy                 Deploy the Meterra factory (asks for anything not set below)
       [--admin 0x..] [--settler 0x..] [--fee-collector 0x..] [--fee-bps 100] [--no-verify] [--yes]
-  npx -y meterra verify-factory <address>
+  meterra verify-factory <address>
                                  Publish the factory's source on the explorer (deploy does this too)
-  npx -y meterra settle          Settle closed jobs and take the fee (METERRA_FACTORY, METERRA_SETTLER_KEY)
+  meterra settle                 Settle closed jobs and take the fee (METERRA_FACTORY, METERRA_SETTLER_KEY)
       [--dry-run] [--max 50] [--after-hours 6]
 
-Environment
-  METERRA_VAULT          Your vault address (from the Meterra dashboard)
+With Node.js, npx -y meterra runs the same commands.
+
+Settings (optional after meterra setup, which saves them in ~/.meterra)
+  METERRA_VAULT          Your vault address
   METERRA_AGENT_KEY      Private key of the agent address the owner added to the vault
   METERRA_RPC_URL        Robinhood Chain RPC (defaults to the public endpoint)
   METERRA_NETWORK        mainnet (default) or testnet
-  METERRA_SSH_PUBLIC_KEY Optional SSH key for rentals (defaults to ~/.ssh, or one Meterra makes)
-  METERRA_PAYER_KEY      Optional wallet for x402 payments (defaults to one derived from the agent key)
-  TENSORGRID_API_KEY     Optional (Meterra signs the vault in to TensorGrid by itself)
-  IDLEX_API_KEY          Optional idlex builder key (idx_...)
+  METERRA_HOME           Where Meterra keeps its files (default ~/.meterra)
+  METERRA_SSH_PUBLIC_KEY SSH key for rentals (defaults to ~/.ssh, or one Meterra makes)
+  METERRA_PAYER_KEY      Wallet for x402 payments (defaults to one derived from the agent key)
+  TENSORGRID_API_KEY     TensorGrid key (Meterra signs the vault in by itself)
+  IDLEX_API_KEY          idlex builder key (idx_...)
   METERRA_DEPLOYER_KEY   For deploy: key of the wallet paying gas (asked for, hidden, if not set)
   METERRA_FACTORY        For settle: the factory address (defaults to the deployed one)
   METERRA_SETTLER_KEY    For settle: the settler's private key
@@ -147,7 +156,7 @@ async function deploy(config: MeterraConfig, args: string[]) {
     process.stderr.write("Publishing the source on the explorer...\n");
     const v = await verifyOnBlockscout({ explorer: chain.blockExplorers.default.url, address: result.factory, constructorArgs: constructorArgs(input) });
     process.stderr.write(`${v.message}\n`);
-    if (!v.ok) process.stderr.write(`To try again later: npx -y meterra verify-factory ${result.factory}\n`);
+    if (!v.ok) process.stderr.write(`To try again later: meterra verify-factory ${result.factory}\n`);
   }
   process.stdout.write(`${result.factory}\n`);
   process.stderr.write(`\nNext: set NEXT_PUBLIC_METERRA_FACTORY=${result.factory} in Vercel, and METERRA_FACTORY to the same address for the settle job.\n`);
@@ -291,8 +300,8 @@ async function doctor(config: MeterraConfig) {
   const s = service(config);
   const line = (ok: boolean | null, text: string) => process.stdout.write(`${ok === null ? "-" : ok ? "ok" : "!!"}  ${text}\n`);
   line(true, `Network: ${s.chain.name} (${s.chain.id})`);
-  line(!!config.vault, config.vault ? `Vault: ${config.vault}` : "No METERRA_VAULT set: quotes work, spending does not");
-  line(!!config.agentKey, s.agentAddress ? `Agent key: ${s.agentAddress}` : "No METERRA_AGENT_KEY set");
+  line(!!config.vault, config.vault ? `Vault: ${config.vault}` : "No vault set up: quotes work, spending does not. Run meterra setup 0xYourVault");
+  line(!!config.agentKey, s.agentAddress ? `Agent key: ${s.agentAddress}` : "No agent key: run meterra setup 0xYourVault");
   try {
     const block = await s.client.getBlockNumber();
     line(true, `RPC answering at block ${block}`);
@@ -334,10 +343,71 @@ async function doctor(config: MeterraConfig) {
   }
 }
 
+async function setup(args: string[]) {
+  const vaultArg = args.find((a) => !a.startsWith("--")) ?? process.env.METERRA_VAULT;
+  if (!vaultArg || !isAddress(vaultArg, { strict: false })) {
+    throw new ConfigError("Give your vault address: meterra setup 0xYourVault (it is on your dashboard at https://www.meterra.site/app).");
+  }
+  const vault = getAddress(vaultArg);
+  const env = loadConfig({ ...process.env, METERRA_VAULT: vault }, { files: false });
+  const out = (line = "") => process.stdout.write(`${line}\n`);
+
+  const client = createPublicClient({ chain: env.network === "testnet" ? robinhoodTestnet : robinhoodChain, transport: http(env.rpcUrl) });
+  let owner: Address | null = null;
+  try {
+    owner = await client.readContract({ address: vault, abi: meterraVaultAbi, functionName: "owner" });
+  } catch {
+    out(`Could not read ${vault} on ${env.network === "testnet" ? "Robinhood Chain testnet" : "Robinhood Chain"}. Check the address; continuing anyway.`);
+  }
+
+  const r = setupAgent({ vault, home: meterraHome(), network: env.network, rpcUrl: env.rpcUrl, apps: !args.includes("--no-apps") });
+  let onVault = false;
+  if (owner) {
+    try {
+      const a = await client.readContract({ address: vault, abi: meterraVaultAbi, functionName: "agent", args: [r.agent] });
+      onVault = a.active;
+    } catch {
+      // Treated as not added yet.
+    }
+  }
+
+  out("");
+  out("Meterra is set up on this computer.");
+  out(`  Vault   ${vault}`);
+  out(`  Agent   ${r.agent}${r.created ? " (new wallet; its key stays on this computer)" : ""}`);
+  out(`  Key     ${r.keyFile}`);
+  const connected = r.apps.filter((a) => a.status === "connected" || a.status === "already").map((a) => a.app);
+  const failed = r.apps.filter((a) => a.status === "failed");
+  out("");
+  out(connected.length ? `Connected to ${connected.join(", ")}. Restart any of them that were open.` : "No agent apps found to connect automatically.");
+  for (const f of failed) out(`Could not connect ${f.app}: ${f.detail}`);
+  if (!connected.length || failed.length) {
+    out(`For any other MCP app, the command is: ${isStandalone() ? process.execPath : "npx -y meterra"}`);
+  }
+  out("");
+  if (onVault) {
+    out("This agent is already on the vault. Ask your agent for a GPU.");
+  } else {
+    out("Last step: open this link with the vault owner's wallet and approve the agent.");
+    out(`  ${r.approveUrl}`);
+    if (!args.includes("--no-open")) openInBrowser(r.approveUrl);
+    out("");
+    out("Then ask your agent for a GPU.");
+  }
+}
+
+async function update() {
+  const result = await selfUpdate((line) => process.stdout.write(`${line}\n`));
+  process.stdout.write(result === "current" ? `meterra ${SERVER_INFO.version} is the latest version.\n` : "Updated. Restart your agent apps to use the new version.\n");
+}
+
 async function main() {
   const [command = "mcp", ...args] = process.argv.slice(2);
   if (command === "--help" || command === "-h" || command === "help") return void process.stdout.write(HELP);
   if (command === "--version" || command === "-v") return void process.stdout.write(`${SERVER_INFO.version}\n`);
+  cleanUpAfterUpdate();
+  if (command === "setup") return setup(args);
+  if (command === "update") return update();
   const config = loadConfig();
   switch (command) {
     case "mcp":

@@ -142,12 +142,12 @@ export default function Home() {
         <section className="band band-mint plug" id="connect" aria-labelledby="connect-title">
           <div className="frame">
             <h2 id="connect-title">Plug your agent into the vault.</h2>
-            <ConnectLine command="npx -y meterra" />
+            <ConnectLine command="curl -fsSL https://www.meterra.site/install.sh | sh" />
             <p className="plug-note">
-              Create the agent in the dashboard and paste the one command it gives you. The agent&apos;s key stays on its own
-              machine.{" "}
+              One command on the agent&apos;s computer, no Node.js needed. It connects Claude Code, Cursor, Codex and other agent
+              apps by itself, and the agent&apos;s key never leaves that computer.{" "}
               <Link href="/docs#connect">
-                Setup for Claude Code, OpenAI Agents, Eliza and Hermes <Arrow />
+                Windows and other setups <Arrow />
               </Link>
             </p>
           </div>

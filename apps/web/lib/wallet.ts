@@ -22,7 +22,15 @@ declare global {
   }
 }
 
+let chosen: EIP1193Provider | null = null;
+
+/** Uses `provider` (a browser wallet or WalletConnect) for every wallet call from now on. */
+export function setWalletProvider(provider: EIP1193Provider | null): void {
+  chosen = provider;
+}
+
 export function getProvider(): EIP1193Provider | null {
+  if (chosen) return chosen;
   return typeof window !== "undefined" && window.ethereum ? window.ethereum : null;
 }
 

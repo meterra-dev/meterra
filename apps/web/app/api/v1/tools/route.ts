@@ -16,7 +16,7 @@ export function GET() {
         available_here: !t.local,
         input_schema: z.toJSONSchema(z.object(t.inputSchema), { io: "input" }),
       })),
-      note: "Tools that move money or need the agent's local records run only on the agent's machine (npx -y meterra). This hosted API serves the others.",
+      note: "Tools that move money or need the agent's local records run only on the agent's computer (install: https://www.meterra.site/docs#connect). This hosted API serves the others.",
     },
     { cache: "public, max-age=300" },
   );

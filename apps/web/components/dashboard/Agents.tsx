@@ -1,9 +1,8 @@
 "use client";
 
-import { useCallback, useState } from "react";
+import { useState } from "react";
 import { getAddress, parseUnits, type Address, type Hex } from "viem";
-import { AgentSetup } from "@/components/AgentSetup";
-import { NewAgent } from "./NewAgent";
+import { ApproveAgent, ConnectAgent } from "./ConnectAgent";
 import { addressUrl } from "@/lib/wallet";
 import type { Send } from "./Controls";
 import { money, type Runner, type VaultView } from "./types";
@@ -15,15 +14,21 @@ export function Agents({
   run,
   send,
   fundAgent,
+  agentBalance,
+  account,
+  linkedAgent,
+  onLinkedDone,
 }: {
   vault: VaultView;
   isOwner: boolean;
   run: Runner;
   send: Send;
   fundAgent: (to: Address, wei: bigint) => Promise<Hex>;
+  agentBalance: (who: Address) => Promise<bigint>;
+  account: string | null;
+  linkedAgent: Address | null;
+  onLinkedDone: () => void;
 }) {
-  const [showingNew, setShowingNew] = useState(false);
-  const onReadyChange = useCallback((v: boolean) => setShowingNew(v), []);
   const [address, setAddress] = useState("");
   const [allowance, setAllowance] = useState("");
   const [touched, setTouched] = useState(false);
@@ -35,7 +40,20 @@ export function Agents({
 
   return (
     <div className="pile" style={{ marginTop: 24 }}>
-      {isOwner && <NewAgent vault={vault} run={run} send={send} fundAgent={fundAgent} onReadyChange={onReadyChange} />}
+      {linkedAgent && (
+        <ApproveAgent
+          agent={linkedAgent}
+          vault={vault}
+          isOwner={isOwner}
+          account={account}
+          run={run}
+          send={send}
+          fundAgent={fundAgent}
+          agentBalance={agentBalance}
+          onClose={onLinkedDone}
+        />
+      )}
+      {isOwner && !linkedAgent && <ConnectAgent vault={vault} />}
       <section className="slab" aria-labelledby="agents-h">
         <h2 id="agents-h">Agents</h2>
         <p className="slab-help">
@@ -45,7 +63,7 @@ export function Agents({
         {vault.agents.length === 0 ? (
           <p className="nothing-yet">
             <strong>No agents yet.</strong>
-            {isOwner ? "Create one above. It takes two confirmations in your wallet." : "The owner adds agents here."}
+            {isOwner ? (linkedAgent ? "Approve the agent above to add it." : "Run the command above on your agent's computer to connect one.") : "The owner adds agents here."}
           </p>
         ) : (
           <ul className="roster">
@@ -172,16 +190,6 @@ export function Agents({
         )}
       </section>
 
-      {!showingNew && vault.agents.length > 0 && (
-        <section className="slab" aria-labelledby="connect-h">
-          <h2 id="connect-h">Connect an existing agent</h2>
-          <p className="slab-help">
-            This vault&apos;s address is filled in. Replace the key placeholder with the agent&apos;s private key on the agent&apos;s own
-            machine.
-          </p>
-          <AgentSetup vault={vault.vault} />
-        </section>
-      )}
     </div>
   );
 }

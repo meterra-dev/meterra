@@ -1,0 +1,124 @@
+name: Release
+
+# Builds Meterra as one standalone program per platform, so agents need no Node.js, and publishes
+# them with a SHA256SUMS file on a GitHub release. The installers on the website download from there.
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    strategy:
+      matrix:
+        include:
+          - os: ubuntu-latest
+            targets: "bun-linux-x64-baseline=meterra-linux-x64 bun-linux-arm64=meterra-linux-arm64 bun-windows-x64-baseline=meterra-windows-x64.exe"
+            smoke: meterra-linux-x64
+          - os: macos-latest
+            targets: "bun-darwin-arm64=meterra-darwin-arm64 bun-darwin-x64=meterra-darwin-x64"
+            smoke: meterra-darwin-arm64
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.4
+      - run: npm ci
+      - name: The tag matches the package version
+        shell: bash
+        run: |
+          want="v$(node -p "require('./packages/mcp/package.json').version")"
+          [ "$want" = "$GITHUB_REF_NAME" ] || { echo "Tag $GITHUB_REF_NAME does not match package version $want"; exit 1; }
+      - name: Build
+        shell: bash
+        run: |
+          mkdir -p dist-bin
+          for pair in ${{ matrix.targets }}; do
+            target="${pair%%=*}"; name="${pair#*=}"
+            bun build packages/mcp/src/cli.ts --compile --minify --target="$target" --outfile "dist-bin/$name"
+          done
+      - name: Sign for macOS (ad hoc, required on Apple silicon)
+        if: runner.os == 'macOS'
+        run: for f in dist-bin/meterra-darwin-*; do codesign --force --sign - "$f"; done
+      - name: Smoke test
+        shell: bash
+        run: |
+          out="$(./dist-bin/${{ matrix.smoke }} --version)"
+          [ "v$out" = "$GITHUB_REF_NAME" ] || { echo "Reported $out"; exit 1; }
+          ./dist-bin/${{ matrix.smoke }} --help | head -3
+      - uses: actions/upload-artifact@v4
+        with:
+          name: bin-${{ runner.os }}
+          path: dist-bin/*
+
+  windows-check:
+    needs: build
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: bin-Linux
+          path: rel
+      - name: Runs on Windows
+        shell: pwsh
+        run: |
+          $v = & .\rel\meterra-windows-x64.exe --version
+          if ("v$v" -ne $env:GITHUB_REF_NAME) { throw "Reported $v" }
+      - name: The Windows installer installs, checks the checksum and sets up an agent
+        shell: pwsh
+        run: |
+          Push-Location rel
+          (Get-FileHash meterra-windows-x64.exe -Algorithm SHA256).Hash.ToLower() + "  meterra-windows-x64.exe" | Set-Content -Encoding ascii SHA256SUMS
+          $server = Start-Process python -ArgumentList '-m','http.server','8777' -PassThru -WindowStyle Hidden
+          Pop-Location
+          Start-Sleep 3
+          $env:METERRA_RELEASES = 'http://127.0.0.1:8777'
+          $env:METERRA_INSTALL_DIR = Join-Path $env:RUNNER_TEMP 'meterra-bin'
+          $env:METERRA_HOME = Join-Path $env:RUNNER_TEMP 'meterra-home'
+          $env:METERRA_VAULT = '0xa05bf1c75C233Fe54685553506D3122aeFFcB6d2'
+          Get-Content apps/web/public/install.ps1 -Raw | Invoke-Expression
+          if (-not (Test-Path (Join-Path $env:METERRA_HOME 'config.json'))) { throw 'setup did not save the vault' }
+          $userPath = [Environment]::GetEnvironmentVariable('Path', 'User')
+          if (-not (($userPath -split ';') -contains $env:METERRA_INSTALL_DIR)) { throw 'not added to PATH' }
+          # Installing over a running copy works too.
+          $running = Start-Process (Join-Path $env:METERRA_INSTALL_DIR 'meterra.exe') -PassThru -WindowStyle Hidden
+          Start-Sleep 2
+          Remove-Item Env:METERRA_VAULT
+          Get-Content apps/web/public/install.ps1 -Raw | Invoke-Expression
+          Stop-Process $running -ErrorAction SilentlyContinue
+          Stop-Process $server
+
+  release:
+    needs: [build, windows-check]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist-bin
+          merge-multiple: true
+      - name: Checksums
+        working-directory: dist-bin
+        run: sha256sum meterra-* > SHA256SUMS && cat SHA256SUMS
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          printf '%s\n' \
+            "Install on macOS or Linux: \`curl -fsSL https://www.meterra.site/install.sh | sh\`" \
+            "" \
+            "Install on Windows (PowerShell): \`irm https://www.meterra.site/install.ps1 | iex\`" \
+            "" \
+            "Already installed: \`meterra update\`" > notes.md
+          gh release create "$GITHUB_REF_NAME" dist-bin/* \
+            --repo "$GITHUB_REPOSITORY" \
+            --title "Meterra $GITHUB_REF_NAME" \
+            --notes-file notes.md

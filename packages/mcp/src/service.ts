@@ -127,7 +127,7 @@ export interface RunJobInput {
   maxPriceUsdg: bigint;
 }
 
-const SPEND_HINT = "Spending runs on your own machine with your agent key: npx -y meterra (see the setup guide).";
+const SPEND_HINT = "Spending runs on the agent's own computer. Install Meterra there with the command on your dashboard: https://www.meterra.site/app";
 
 export class MeterraService {
   readonly chain: Chain;
@@ -275,7 +275,7 @@ export class MeterraService {
 
   async vault(input: { vault?: Address; agent?: Address } = {}) {
     const vault = input.vault ?? this.vaultAddress;
-    if (!vault) throw new ServiceError("No vault given.", "no_vault", "Pass a vault address, or set METERRA_VAULT.");
+    if (!vault) throw new ServiceError("No vault given.", "no_vault", "Pass a vault address, or run meterra setup 0xYourVault.");
     const agent = input.agent ?? this.agentAddress;
     const s = await readVault(this.client, vault);
     const state = policyStateFor(s, agent ?? null);
@@ -424,7 +424,7 @@ export class MeterraService {
       throw new ServiceError(
         "TensorGrid needs either an account key or a payer wallet.",
         "route_unavailable",
-        "Run `npx -y meterra tensorgrid-key` to sign the vault in to TensorGrid and create a key, or set METERRA_PAYER_KEY to a wallet the owner approved as a TensorGrid destination.",
+        "Run `meterra tensorgrid-key` to sign the vault in to TensorGrid and create a key, or set METERRA_PAYER_KEY to a wallet the owner approved as a TensorGrid destination.",
       );
     }
     if (slug === "latens") return { route: "vault_transfer", payer: snapshot.address };

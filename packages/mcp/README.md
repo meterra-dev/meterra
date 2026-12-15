@@ -4,24 +4,19 @@ MCP server and CLI that let an AI agent buy GPU compute on TensorGrid, Latens an
 
 Public preview: the contracts are tested but not yet audited.
 
-## Use with an MCP client
+## Install
 
-```json
-{
-  "mcpServers": {
-    "meterra": {
-      "command": "npx",
-      "args": ["-y", "meterra"],
-      "env": {
-        "METERRA_VAULT": "0xYourVault",
-        "METERRA_AGENT_KEY": "0xAgentPrivateKey"
-      }
-    }
-  }
-}
+On the computer where your agent runs. No Node.js needed:
+
+```sh
+# macOS or Linux
+curl -fsSL https://www.meterra.site/install.sh | sh -s 0xYourVault
+
+# Windows (PowerShell)
+$env:METERRA_VAULT='0xYourVault'; irm https://www.meterra.site/install.ps1 | iex
 ```
 
-Claude Code: `claude mcp add meterra --env METERRA_VAULT=0x... --env METERRA_AGENT_KEY=0x... -- npx -y meterra`
+This installs the `meterra` program, makes the agent's wallet on that computer, connects Claude Code, Claude Desktop, Cursor, Windsurf, Codex and Hermes if they are installed, and opens a link where the vault owner approves the agent. Any other MCP client runs the command `meterra`. With Node.js, `npx -y meterra setup 0xYourVault` does the same.
 
 ## Tools
 
@@ -38,21 +33,25 @@ Claude Code: `claude mcp add meterra --env METERRA_VAULT=0x... --env METERRA_AGE
 ## Commands
 
 ```
-npx -y meterra                 MCP server on stdio
-npx -y meterra serve           The same tools as a local HTTP API on 127.0.0.1:8402
-npx -y meterra quote --gpu H100 --minutes 120
-npx -y meterra vault
-npx -y meterra doctor          Check the RPC, gas, vault, limits and marketplaces, with one link
+meterra setup 0xYourVault      Set up this computer's agent for a vault
+meterra                        MCP server on stdio
+meterra serve                  The same tools as a local HTTP API on 127.0.0.1:8402
+meterra quote --gpu H100 --minutes 120
+meterra vault
+meterra update                 Install the latest version
+meterra doctor                 Check the RPC, gas, vault, limits and marketplaces, with one link
                                for any payment address the owner still needs to approve
-npx -y meterra tensorgrid-key  Sign the vault in to TensorGrid now (rentals do this by themselves)
+meterra tensorgrid-key         Sign the vault in to TensorGrid now (rentals do this by themselves)
 ```
 
-## Environment
+## Settings
+
+All optional after `meterra setup`, which saves the vault and the agent key in `~/.meterra`. Environment variables override them.
 
 | Variable | Required | Purpose |
 | --- | --- | --- |
-| `METERRA_VAULT` | To spend | Vault address |
-| `METERRA_AGENT_KEY` | To spend | Agent wallet key. Needs a little ETH for gas; never holds the budget |
+| `METERRA_VAULT` | No | Vault address |
+| `METERRA_AGENT_KEY` | No | Agent wallet key. Needs a little ETH for gas; never holds the budget |
 | `METERRA_SSH_PUBLIC_KEY` | No | SSH key for rentals. Defaults to yours in `~/.ssh`, or one Meterra makes in `~/.meterra/ssh` |
 | `METERRA_RPC_URL` | No | Robinhood Chain RPC |
 | `METERRA_NETWORK` | No | `mainnet` or `testnet` |
