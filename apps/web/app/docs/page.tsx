@@ -15,7 +15,6 @@ const SECTIONS = [
   ["vault", "Set up a vault"],
   ["connect", "Connect an agent"],
   ["tools", "The seven tools"],
-  ["api", "HTTP API"],
   ["marketplaces", "Marketplaces"],
   ["money", "How money moves"],
   ["receipts", "Receipts"],
@@ -140,6 +139,9 @@ export default function Docs() {
             with <code>meterra update</code>, and see optional settings with <code>meterra --help</code>. With Node.js,{" "}
             <code>npx -y meterra</code> runs the same commands.
           </p>
+          <p>
+            No MCP support? <code>meterra serve</code> runs the same tools as a local HTTP API.
+          </p>
 
           <h2 id="tools">The seven tools</h2>
           <p>Every amount is a USDG decimal string, such as <code>&quot;2.5&quot;</code>. Errors come back with a stable <code>code</code> and a <code>hint</code> saying what to do next.</p>
@@ -175,48 +177,6 @@ export default function Docs() {
             <li><code>receipts</code>: the reconciled record, checked against the chain.</li>
           </ol>
           <p>An agent can never raise its limits, add payment addresses or withdraw. When it needs more, it has to ask you.</p>
-
-          <h2 id="api">HTTP API</h2>
-          <p>
-            Frameworks without MCP can run the same tools as a local API with <code>meterra serve</code>. It listens on{" "}
-            <code>127.0.0.1:8402</code> only: <code>GET /v1/tools</code> lists the tools and <code>POST /v1/tools/&lt;name&gt;</code>{" "}
-            runs one with a JSON body of its inputs. The MCP server and the API share one service, so they enforce identical rules.
-          </p>
-          <p>This site also serves a hosted, read-only API. It never moves money, since that needs the agent&apos;s key:</p>
-          <div className="handbook-scroll">
-            <table className="stack-table">
-              <tbody>
-                <tr>
-                  <td><code>GET /api/v1/offers</code></td>
-                  <td>Live offers. Query: gpu, max_hourly_usdg, duration_minutes, marketplaces, limit, vault.</td>
-                </tr>
-                <tr>
-                  <td><code>GET /api/v1/vaults/&lt;address&gt;</code></td>
-                  <td>A vault&apos;s balances, limits, approvals and agents.</td>
-                </tr>
-                <tr>
-                  <td><code>GET /api/v1/vaults/&lt;address&gt;/jobs</code></td>
-                  <td>A vault&apos;s jobs, newest first.</td>
-                </tr>
-                <tr>
-                  <td><code>GET /api/v1/tools</code></td>
-                  <td>The seven tools with JSON schemas.</td>
-                </tr>
-                <tr>
-                  <td><code>POST /api/v1/tools/&lt;name&gt;</code></td>
-                  <td>Runs a read-only tool.</td>
-                </tr>
-                <tr>
-                  <td><code>GET /api/v1/health</code></td>
-                  <td>Marketplace and chain health.</td>
-                </tr>
-                <tr>
-                  <td><code>/mcp</code></td>
-                  <td>The same read-only tools over MCP (Streamable HTTP).</td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
 
           <h2 id="marketplaces">Marketplaces</h2>
           <p>

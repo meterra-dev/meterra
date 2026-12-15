@@ -14,7 +14,6 @@ export function SiteFooter() {
         <nav className="basebar-links" aria-label="Footer">
           <Link href="/app">Dashboard</Link>
           <Link href="/docs">Docs</Link>
-          <Link href="/docs#api">HTTP API</Link>
           <Link href="/docs#tools">Agent tools</Link>
           <Link href="/docs#security">Security model</Link>
           <a href={SITE.github} rel="noopener">
