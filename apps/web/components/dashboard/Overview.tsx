@@ -1,5 +1,6 @@
 "use client";
 
+import { FirstSteps } from "./FirstSteps";
 import { MARKET_NAMES, duration, money, type JobView, type Runner, type VaultView } from "./types";
 
 function Gauge({ label, used, total, text, hot }: { label: string; used: number; total: number; text: string; hot?: boolean }) {
@@ -24,6 +25,8 @@ export function Overview({
   run,
   onFreeze,
   onTab,
+  deposit,
+  walletBalance,
 }: {
   vault: VaultView;
   jobs: JobView[] | null;
@@ -31,6 +34,8 @@ export function Overview({
   run: Runner;
   onFreeze: (freeze: boolean) => Promise<`0x${string}`>;
   onTab: (tab: "activity" | "controls" | "agents") => void;
+  deposit: (amount: bigint) => Promise<`0x${string}`>;
+  walletBalance: string | null;
 }) {
   const daily = Number(vault.policy.daily_limit_usdg);
   const spentToday = Number(vault.today.committed_usdg);
@@ -67,6 +72,8 @@ export function Overview({
           </div>
         </div>
       )}
+
+      {isOwner && !unset && <FirstSteps vault={vault} run={run} deposit={deposit} walletBalance={walletBalance} onAgents={() => onTab("agents")} />}
 
       <div className="twin">
         <div className="slab">

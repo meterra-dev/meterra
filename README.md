@@ -25,11 +25,12 @@ Meterra sits between AI agents, their owners and existing GPU marketplaces (Tens
 
 ## How it works
 
-1. The owner creates a vault, deposits USDG, sets limits (highest hourly price, most per job, daily limit, jobs at once), and approves marketplaces, GPU models and payment addresses. New payment addresses can be paid at once, or after a waiting period the owner chooses.
-2. The owner adds an agent address with an allowance.
-3. The agent runs `npx -y meterra` with its own key. It calls `gpu_quote`, then `gpu_rent` or `run_job`. Meterra checks the policy, commits the amount in the vault, pays the marketplace's approved address and starts the work.
-4. `gpu_stop` reconciles billed time against what was observed, writes a receipt, stores its hash in the vault job and returns unused funds.
-5. Meterra's settler records the settlement and takes 1% of delivered compute. The contract caps the fee at 1%.
+1. The owner creates a vault (it starts with recommended limits and every marketplace and GPU model allowed) and adds USDG.
+2. The owner creates an agent in the dashboard: a new wallet made in the browser, added with an allowance and sent a little ETH for gas. The dashboard gives one command to paste into the agent app.
+3. The agent runs `npx -y meterra` with its own key. It signs the vault in to TensorGrid, finds or makes an SSH key and derives its payment wallet by itself. When it needs a payment address the owner has not approved, it sends the owner a dashboard link that approves it in one step.
+4. It calls `gpu_quote`, then `gpu_rent` or `run_job`. Meterra checks the policy, commits the amount in the vault, pays the marketplace's approved address and starts the work.
+5. `gpu_stop` reconciles billed time against what was observed, writes a receipt, stores its hash in the vault job and returns unused funds.
+6. Meterra's settler records the settlement and takes 1% of delivered compute. The contract caps the fee at 1%.
 
 The agent can never withdraw, change limits, approve addresses or raise its allowance. The owner can freeze spending at any time and can always close jobs and withdraw uncommitted funds, with or without Meterra's servers.
 

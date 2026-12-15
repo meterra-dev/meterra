@@ -11,6 +11,8 @@ export interface MeterraConfig {
   tensorgridApiKey: string | undefined;
   idlexApiKey: string | undefined;
   sshPublicKey: string | undefined;
+  /** Owner dashboard that approval links point to. */
+  dashboardUrl: string | undefined;
 }
 
 export class ConfigError extends Error {
@@ -42,5 +44,6 @@ export function loadConfig(env: Record<string, string | undefined> = process.env
     tensorgridApiKey: env.TENSORGRID_API_KEY?.trim() || undefined,
     idlexApiKey: env.IDLEX_API_KEY?.trim() || undefined,
     sshPublicKey: env.METERRA_SSH_PUBLIC_KEY?.trim() || undefined,
+    dashboardUrl: env.METERRA_DASHBOARD_URL?.trim() || undefined,
   };
 }

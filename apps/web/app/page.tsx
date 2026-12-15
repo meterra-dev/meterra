@@ -44,7 +44,7 @@ const MARKETS = [
       ["Billing", "Per job, after the result is checked"],
       ["What you get", "AI jobs run through the idlex API"],
       ["Refunds", "Failed or disputed jobs are never charged"],
-      ["How the vault pays", "Through a payer wallet you approve"],
+      ["How the vault pays", "Through the agent's payment wallet, once you approve it"],
     ],
   },
 ] as const;
@@ -144,7 +144,8 @@ export default function Home() {
             <h2 id="connect-title">Plug your agent into the vault.</h2>
             <ConnectLine command="npx -y meterra" />
             <p className="plug-note">
-              Give it your vault address and the agent&apos;s own key; the key stays on the agent&apos;s machine.{" "}
+              Create the agent in the dashboard and paste the one command it gives you. The agent&apos;s key stays on its own
+              machine.{" "}
               <Link href="/docs#connect">
                 Setup for Claude Code, OpenAI Agents, Eliza and Hermes <Arrow />
               </Link>

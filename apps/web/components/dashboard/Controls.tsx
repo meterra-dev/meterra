@@ -299,7 +299,7 @@ function DestinationsPanel({ vault, disabled, run, send }: { vault: VaultView; d
       {vault.destinations.length === 0 ? (
         <p className="nothing-yet">
           <strong>No payment addresses yet.</strong>
-          Add the address each marketplace pays to. The docs explain where to find them.
+          The first time your agent uses a marketplace, it sends you a link that adds that marketplace&apos;s address in one step.
         </p>
       ) : (
         <ul className="roster">

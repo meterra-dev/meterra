@@ -95,13 +95,15 @@ export default function Docs() {
               time zone.
             </li>
             <li>
-              <strong>Approve payment addresses.</strong> Each address belongs to one marketplace and can be paid as soon as you add
-              it. If you want time to catch a mistake, set a waiting period on the Controls tab; addresses added after that wait that
-              long before they can be paid.
+              <strong>Create the agent.</strong> On the Agents tab, Create agent makes a new wallet for the agent in your browser, adds
+              it to the vault with an allowance (the most it may commit in total before you top it up) and sends it a little ETH for
+              network fees. You get one command, with the vault and the agent&apos;s key filled in, to paste into your agent app.
             </li>
             <li>
-              <strong>Add the agent.</strong> Enter the agent&apos;s address and an allowance: the most it may commit in total before
-              you top it up. Unused amounts return to the allowance when jobs close.
+              <strong>Approve payment addresses when asked.</strong> Agents can only pay addresses you approve. The first time an
+              agent uses a marketplace, it sends you a link that opens the dashboard on that address with what it is; one
+              confirmation approves it. New addresses can be paid at once. If you want time to catch a mistake, set a waiting period
+              on the Controls tab.
             </li>
             <li>
               <strong>Watch and freeze.</strong> The dashboard shows balances, open jobs and receipts. Freezing stops new jobs and
@@ -110,20 +112,21 @@ export default function Docs() {
           </ol>
           <div className="aside-note">
             <p style={{ marginTop: 0 }}>
-              <strong>Where payment addresses come from.</strong> TensorGrid&apos;s is the credit deposit address on its account
-              page, also shown by <code>npx -y meterra doctor</code> once a TensorGrid key is set. Latens names its treasury address
-              in each quote; if an agent&apos;s purchase is refused for an unapproved address, the refusal shows the address so you
-              can check it with Latens and approve it.
+              <strong>Where payment addresses come from.</strong> TensorGrid&apos;s is the credit deposit address of the
+              vault&apos;s TensorGrid account, which the agent signs in to by itself. Latens names its treasury address in each
+              quote. For idlex it is the agent&apos;s own payment wallet. <code>npx -y meterra doctor</code> lists the ones the agent
+              knows about and gives one link to approve them all.
             </p>
           </div>
 
           <h2 id="connect">Connect an agent</h2>
-          <p>You need Node.js 20 or newer on the agent&apos;s machine, and an agent key:</p>
-          <ul>
-            <li>Create a new wallet for the agent. Do not reuse a wallet that holds anything else.</li>
-            <li>Send it a little ETH on Robinhood Chain; it pays network fees for the agent&apos;s vault calls.</li>
-            <li>Add its address to your vault from the dashboard with an allowance.</li>
-          </ul>
+          <p>
+            You need Node.js 20 or newer on the agent&apos;s machine. Create the agent from the <Link href="/app">dashboard</Link> and
+            paste the command it gives you; the commands below show the same thing with placeholders. Everything else sets itself up
+            on first use: the TensorGrid sign-in, an SSH key for rented machines (your own from <code>~/.ssh</code> if you have one)
+            and the agent&apos;s payment wallet. Using a wallet you already have instead? Send it a little ETH on Robinhood Chain for
+            network fees and add its address on the Agents tab.
+          </p>
           <div className="handbook-scroll">
             <table>
               <thead>
@@ -143,7 +146,7 @@ export default function Docs() {
                 </tr>
                 <tr>
                   <td><code>METERRA_SSH_PUBLIC_KEY</code></td>
-                  <td>Default SSH key installed on rented machines.</td>
+                  <td>Optional SSH key for rented machines. Defaults to yours in <code>~/.ssh</code>, or one Meterra makes in <code>~/.meterra/ssh</code>.</td>
                 </tr>
                 <tr>
                   <td><code>METERRA_RPC_URL</code></td>
@@ -157,13 +160,11 @@ export default function Docs() {
                 </tr>
                 <tr>
                   <td><code>TENSORGRID_API_KEY</code></td>
-                  <td>
-                    Lets the vault pay TensorGrid from credits. Create it with <code>npx -y meterra tensorgrid-key</code>.
-                  </td>
+                  <td>Optional. Meterra signs the vault in to TensorGrid on first use and keeps the key on this machine.</td>
                 </tr>
                 <tr>
                   <td><code>METERRA_PAYER_KEY</code></td>
-                  <td>Optional wallet for x402 payments, which a contract cannot sign. See Marketplaces.</td>
+                  <td>Optional wallet for x402 payments, which a contract cannot sign. Defaults to one derived from the agent key. See Marketplaces.</td>
                 </tr>
                 <tr>
                   <td><code>IDLEX_API_KEY</code></td>
@@ -285,9 +286,8 @@ export default function Docs() {
           <h3>idlex</h3>
           <p>
             Community GPUs that run AI jobs, charged only after the result is checked. Per-job payments use x402, which a contract
-            cannot sign, so they go through a payer wallet: approve that wallet as an idlex destination and also approve the
-            &quot;Per-job compute&quot; GPU entry. The vault pays the exact job price to the payer wallet, which pays idlex
-            immediately. GPU bookings are not supported through a vault yet.
+            cannot sign, so they go through the agent&apos;s payment wallet, derived from its key. The first idlex job sends you a
+            link to approve that wallet for idlex. The vault pays the exact job price to it, and it pays idlex immediately. GPU bookings are not supported through a vault yet.
           </p>
           <div className="aside-note">
             <p style={{ marginTop: 0 }}>

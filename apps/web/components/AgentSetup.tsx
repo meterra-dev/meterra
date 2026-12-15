@@ -3,8 +3,6 @@
 import { useId, useRef, useState } from "react";
 import { SETUPS } from "@/lib/setups";
 
-
-
 export function CopyButton({ text, label = "Copy" }: { text: string; label?: string }) {
   const [state, setState] = useState<"idle" | "copied" | "failed">("idle");
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
@@ -28,11 +26,13 @@ export function CopyButton({ text, label = "Copy" }: { text: string; label?: str
   );
 }
 
-export function AgentSetup({ vault }: { vault?: string }) {
+export function AgentSetup({ vault, agentKey }: { vault?: string; agentKey?: string }) {
   const [active, setActive] = useState<string>(SETUPS[0].id);
   const base = useId();
   const setup = SETUPS.find((s) => s.id === active)!;
-  const code = vault ? setup.code.replaceAll("0xYourVault", vault) : setup.code;
+  let code: string = setup.code;
+  if (vault) code = code.replaceAll("0xYourVault", vault);
+  if (agentKey) code = code.replaceAll("0xAgentPrivateKey", agentKey);
 
   return (
     <div>

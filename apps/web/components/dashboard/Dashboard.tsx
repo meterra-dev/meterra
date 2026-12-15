@@ -3,12 +3,13 @@
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { encodeFunctionData, formatUnits, getAddress, isAddress, type Address, type Hex } from "viem";
-import { USDG_ADDRESS, dayOffsetFromTimezone, meterraFactoryAbi, meterraVaultAbi, recommendedSetup, setupArgs } from "@meterra/core";
+import { USDG_ADDRESS, dayOffsetFromTimezone, meterraFactoryAbi, meterraVaultAbi, parseApprovals, recommendedSetup, setupArgs, type ApprovalRequest } from "@meterra/core";
 import { CHAIN, clients, currentAccount, ensureChain, explainError, getProvider, requestAccount, shortAddress, store, txUrl } from "@/lib/wallet";
 import { Overview } from "./Overview";
 import { Activity } from "./Activity";
 import { Controls, type VaultCall } from "./Controls";
 import { Agents } from "./Agents";
+import { Approvals } from "./Approvals";
 import { TextField, addressError } from "./ui";
 import type { JobView, Runner, VaultView } from "./types";
 
@@ -25,8 +26,10 @@ type Toast = { kind: "pending" | "done" | "error"; text: string; hash?: Hex } | 
 const ERC20 = [
   { type: "function", name: "balanceOf", stateMutability: "view", inputs: [{ name: "a", type: "address" }], outputs: [{ type: "uint256" }] },
   { type: "function", name: "allowance", stateMutability: "view", inputs: [{ name: "o", type: "address" }, { name: "s", type: "address" }], outputs: [{ type: "uint256" }] },
-  { type: "function", name: "approve", stateMutability: "nonpayable", inputs: [{ name: "s", type: "address" }, { name: "v", type: "uint256" }], outputs: [{ type: "bool" }] },
+  { type: "function", name: "transfer", stateMutability: "nonpayable", inputs: [{ name: "to", type: "address" }, { name: "v", type: "uint256" }], outputs: [{ type: "bool" }] },
 ] as const;
+
+const SECTIONS: readonly string[] = ["overview", "activity", "controls", "agents"];
 
 export function Dashboard({ factory }: { factory: Address | null }) {
   const [account, setAccount] = useState<Address | null>(null);
@@ -43,6 +46,7 @@ export function Dashboard({ factory }: { factory: Address | null }) {
   const [toast, setToast] = useState<Toast>(null);
   const [lookup, setLookup] = useState("");
   const [lookupTouched, setLookupTouched] = useState(false);
+  const [approvals, setApprovals] = useState<ApprovalRequest[]>([]);
   const toastTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
 
   const isOwner = !!(account && vault && vault.owner.toLowerCase() === account.toLowerCase());
@@ -50,8 +54,17 @@ export function Dashboard({ factory }: { factory: Address | null }) {
   // Restore a wallet that is already connected, and a vault chosen earlier.
   useEffect(() => {
     void currentAccount().then((a) => a && setAccount(a)).catch(() => undefined);
-    const saved = store.get("meterra.vault");
-    if (saved && isAddress(saved)) setVaultAddress(getAddress(saved));
+    // A link from an agent names the vault, a section, and any payment addresses to approve.
+    const params = new URLSearchParams(window.location.search);
+    const linked = params.get("vault");
+    const saved = linked && isAddress(linked) ? linked : store.get("meterra.vault");
+    if (saved && isAddress(saved)) {
+      setVaultAddress(getAddress(saved));
+      store.set("meterra.vault", getAddress(saved));
+    }
+    const section = params.get("section");
+    if (section && SECTIONS.includes(section)) setTab(section as Tab);
+    setApprovals(parseApprovals(params.get("approve")));
     const provider = getProvider();
     if (!provider?.on) return;
     const onAccounts = (accounts: string[]) => setAccount(accounts[0] ? getAddress(accounts[0]) : null);
@@ -132,6 +145,13 @@ export function Dashboard({ factory }: { factory: Address | null }) {
     setVaultAddress(address);
     store.set("meterra.vault", address);
     setTab("overview");
+    setApprovals([]);
+    clearLinkParams();
+  }
+
+  function clearLinkParams() {
+    if (typeof window === "undefined" || !window.location.search) return;
+    window.history.replaceState(null, "", window.location.pathname + window.location.hash);
   }
 
   async function connect() {
@@ -199,20 +219,22 @@ export function Dashboard({ factory }: { factory: Address | null }) {
     return wallet.writeContract(request);
   };
 
+  /** A plain USDG transfer to the vault: one confirmation, and the vault counts it like a deposit. */
   const deposit = async (amount: bigint): Promise<Hex> => {
     if (!account || !vaultAddress) throw new Error("Connect the owner wallet first.");
     const usdg = USDG_ADDRESS[CHAIN.id]!;
     const { wallet, public: pub } = clients(account);
-    const allowance = await pub.readContract({ address: usdg, abi: ERC20, functionName: "allowance", args: [account, vaultAddress] });
-    if (allowance < amount) {
-      showToast({ kind: "pending", text: "Deposit USDG: first allow the vault to take this amount from your wallet." });
-      const approveHash = await wallet.writeContract({ address: usdg, abi: ERC20, functionName: "approve", args: [vaultAddress, amount] });
-      showToast({ kind: "pending", text: "Deposit USDG: waiting for the approval to confirm.", hash: approveHash });
-      await pub.waitForTransactionReceipt({ hash: approveHash });
-      showToast({ kind: "pending", text: "Deposit USDG: now confirm the deposit in your wallet." });
-    }
-    const { request } = await pub.simulateContract({ account, address: vaultAddress, abi: meterraVaultAbi, functionName: "deposit", args: [amount] });
+    const { request } = await pub.simulateContract({ account, address: usdg, abi: ERC20, functionName: "transfer", args: [vaultAddress, amount] });
     return wallet.writeContract(request);
+  };
+
+  /** Sends the agent a little ETH from the owner's wallet for its network fees. */
+  const fundAgent = async (to: Address, wei: bigint): Promise<Hex> => {
+    if (!account) throw new Error("Connect the owner wallet first.");
+    const { wallet, public: pub } = clients(account);
+    const balance = await pub.getBalance({ address: account });
+    if (balance < wei) throw new Error("Your wallet does not have enough ETH on Robinhood Chain for this. Lower the amount or add ETH first.");
+    return wallet.sendTransaction({ to, value: wei });
   };
 
   const createVault = async (): Promise<Hex> => {
@@ -228,10 +250,7 @@ export function Dashboard({ factory }: { factory: Address | null }) {
     if (!account || !factory) return;
     const list = await clients(account).public.readContract({ address: factory, abi: meterraFactoryAbi, functionName: "vaultsOf", args: [account] });
     setOwnedVaults([...list]);
-    if (list.length) {
-      selectVault(list[list.length - 1]!);
-      setTab("controls");
-    }
+    if (list.length) selectVault(list[list.length - 1]!);
   };
 
   // ------------------------------------------------------------------ render
@@ -413,6 +432,21 @@ export function Dashboard({ factory }: { factory: Address | null }) {
               </div>
             )}
 
+            {vault && approvals.length > 0 && (
+              <Approvals
+                requests={approvals}
+                vault={vault}
+                isOwner={isOwner}
+                account={account}
+                run={run}
+                send={send}
+                onClose={() => {
+                  setApprovals([]);
+                  clearLinkParams();
+                }}
+              />
+            )}
+
             {vault && (
               <>
                 <nav className="console-sections" aria-label="Vault sections">
@@ -430,13 +464,15 @@ export function Dashboard({ factory }: { factory: Address | null }) {
                     run={run}
                     onTab={setTab}
                     onFreeze={(f) => send([{ functionName: f ? "freeze" : "unfreeze", args: [] }])}
+                    deposit={deposit}
+                    walletBalance={walletUsdg}
                   />
                 )}
                 {tab === "activity" && (
                   <Activity jobs={jobs} error={jobsError} isOwner={isOwner} run={run} onClose={(id) => send([{ functionName: "closeJob", args: [BigInt(id), 0, `0x${"00".repeat(32)}`] }])} />
                 )}
                 {tab === "controls" && <Controls vault={vault} isOwner={isOwner} account={account} run={run} send={send} deposit={deposit} walletBalance={walletUsdg} />}
-                {tab === "agents" && <Agents vault={vault} isOwner={isOwner} run={run} send={send} />}
+                {tab === "agents" && <Agents vault={vault} isOwner={isOwner} run={run} send={send} fundAgent={fundAgent} />}
                 <nav className="thumb-nav" aria-label="Vault sections">
                   {TABS.map((t) => (
                     <button key={t.id} type="button" aria-current={tab === t.id ? "page" : undefined} onClick={() => setTab(t.id)}>

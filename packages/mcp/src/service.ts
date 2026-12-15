@@ -16,22 +16,26 @@ import {
 import { privateKeyToAccount } from "viem/accounts";
 import {
   Aggregator,
+  DASHBOARD_URL,
   MARKETPLACES,
   PER_JOB_GPU,
   TensorGridConnector,
   Transaction,
   USDG_ADDRESS,
   UnsupportedOperationError,
+  approvalLink,
   buildReceipt,
   checkPurchase,
   closeJob,
   createConnectors,
+  dashboardLink,
   estimateCost,
   feeFor,
   formatUsdg,
   isMarketplaceSlug,
   openJob,
   payJob,
+  payerKeyFor,
   policyStateFor,
   readJob,
   readJobs,
@@ -44,6 +48,7 @@ import {
   vaultPayer,
   verifyReceipt,
   walletPayer,
+  type ApprovalRequest,
   type Connector,
   type ExecutionStatus,
   type FetchLike,
@@ -58,6 +63,7 @@ import {
   type VaultSnapshot,
 } from "@meterra/core";
 import type { MeterraConfig } from "./config";
+import type { LocalState } from "./local";
 import { MemoryStore, redact, type PaymentRoute, type TransactionStore, type TxRecord } from "./store";
 import { usdg } from "./format";
 
@@ -85,6 +91,8 @@ export interface ServiceOptions extends Partial<MeterraConfig> {
   publicClient?: PublicClient<Transport, Chain>;
   agentWallet?: Wallet;
   payerWallet?: Wallet;
+  /** Keys the agent keeps on its own machine: the TensorGrid key it made and an SSH key. */
+  local?: LocalState;
 }
 
 export interface QuoteInput {
@@ -132,8 +140,10 @@ export class MeterraService {
   private readonly store: TransactionStore;
   private readonly defaultSshKey: string | undefined;
   private readonly tensorgrid: TensorGridConnector | undefined;
-  private readonly hasTensorgridKey: boolean;
+  private hasTensorgridKey: boolean;
   private readonly hasIdlexKey: boolean;
+  private readonly local: LocalState | undefined;
+  private readonly dashboardUrl: string;
 
   constructor(options: ServiceOptions = {}) {
     this.chain = options.network === "testnet" ? robinhoodTestnet : robinhoodChain;
@@ -149,15 +159,26 @@ export class MeterraService {
     this.aggregator = new Aggregator(connectors);
     this.tensorgrid = connectors.find((c): c is TensorGridConnector => c instanceof TensorGridConnector);
     this.hasTensorgridKey = !!options.tensorgridApiKey;
+    this.local = options.local;
+    this.dashboardUrl = options.dashboardUrl ?? DASHBOARD_URL;
+    // A key the agent made on an earlier run is reused, so TensorGrid needs no setup step.
+    const savedTensorgridKey = !this.hasTensorgridKey ? this.local?.tensorgridKey() : undefined;
+    if (savedTensorgridKey && this.tensorgrid) {
+      this.tensorgrid.setApiKey(savedTensorgridKey);
+      this.hasTensorgridKey = true;
+    }
     this.hasIdlexKey = !!options.idlexApiKey;
     this.hosted = options.hosted ?? false;
     this.vaultAddress = options.vault;
     this.agentWallet =
       options.agentWallet ??
       (options.agentKey ? createWalletClient({ chain: this.chain, transport, account: privateKeyToAccount(options.agentKey) }) : undefined);
+    // Without its own payer key, the agent uses a payment wallet derived from its agent key. It holds
+    // nothing until the owner approves it and the vault sends it a job's exact price.
+    const payerKey = options.payerKey ?? (options.agentKey ? payerKeyFor(options.agentKey) : undefined);
     this.payerWallet =
       options.payerWallet ??
-      (options.payerKey ? createWalletClient({ chain: this.chain, transport, account: privateKeyToAccount(options.payerKey) }) : undefined);
+      (payerKey ? createWalletClient({ chain: this.chain, transport, account: privateKeyToAccount(payerKey) }) : undefined);
     this.store = options.store ?? new MemoryStore();
     this.defaultSshKey = options.sshPublicKey;
   }
@@ -288,6 +309,7 @@ export class MeterraService {
       job_count: s.jobCount,
       pending_owner: s.pendingOwner === "0x0000000000000000000000000000000000000000" ? null : s.pendingOwner,
       read_at: new Date(s.readAt * 1000).toISOString(),
+      dashboard_url: dashboardLink(vault, { base: this.dashboardUrl }),
       agent: agent
         ? {
             address: agent,
@@ -322,13 +344,19 @@ export class MeterraService {
     if (offer.maxDurationMinutes !== null && minutes > offer.maxDurationMinutes) {
       throw new ServiceError(`The longest rental this offer allows right now is ${offer.maxDurationMinutes} minutes.`, "too_long");
     }
-    const ssh = input.sshPublicKey ?? this.defaultSshKey;
+    let ssh = input.sshPublicKey ?? this.defaultSshKey;
+    let sshKeyFile: string | null = null;
+    if (offer.workloadTypes.includes("ssh") && !ssh && this.local) {
+      const key = this.local.sshKey();
+      ssh = key.publicKey;
+      sshKeyFile = key.privateKeyPath;
+    }
     if (offer.workloadTypes.includes("ssh") && !ssh) {
       throw new ServiceError("This rental needs an SSH public key.", "ssh_key_required", "Pass ssh_public_key, or set METERRA_SSH_PUBLIC_KEY.");
     }
 
     const snapshot = await readVault(this.client, vault);
-    const route = this.rentalRoute(slug, snapshot);
+    const route = await this.rentalRoute(slug, snapshot, vault, wallet);
     const request: QuoteRequest = { offer, durationMinutes: minutes, payer: route.payer, sshPublicKey: ssh, dockerImage: input.dockerImage };
     const tx = new Transaction();
     const record = this.newRecord({ kind: "rental", marketplace: slug, vault, agent: wallet.account.address, route: route.route, offerId: offer.id, gpu: offer.gpu.key, model: null });
@@ -375,7 +403,11 @@ export class MeterraService {
       const handle = await connector.createRental(quote, request, payer);
       record.handle = handle;
       this.advance(record, tx, "ACTIVE", `${MARKETPLACES[slug].name} rental ${handle.nativeId}`);
-      return { transaction: this.publicRecord(record), next: "Call gpu_status to get connection details, and gpu_stop when the work is done so unused funds return to the vault." };
+      return {
+        transaction: this.publicRecord(record),
+        ...(sshKeyFile ? { ssh_private_key_file: sshKeyFile } : {}),
+        next: `Call gpu_status to get connection details${sshKeyFile ? ` and connect with ssh -i "${sshKeyFile}"` : ""}, and gpu_stop when the work is done so unused funds return to the vault.`,
+      };
     } catch (error) {
       await this.releaseAfterFailure(record, tx, error);
       throw error;
@@ -383,8 +415,9 @@ export class MeterraService {
   }
 
   /** Decides how a rental is paid, before any money moves. */
-  private rentalRoute(slug: MarketplaceSlug, snapshot: VaultSnapshot): { route: PaymentRoute; payer: Address } {
+  private async rentalRoute(slug: MarketplaceSlug, snapshot: VaultSnapshot, vault: Address, wallet: Wallet): Promise<{ route: PaymentRoute; payer: Address }> {
     if (slug === "tensorgrid") {
+      if (!this.hasTensorgridKey && this.local) await this.ensureTensorgridKey(vault, wallet);
       if (this.hasTensorgridKey) return { route: "credits", payer: snapshot.address };
       const payer = this.activePayerDestination(snapshot, slug);
       if (payer) return { route: "x402_relay", payer };
@@ -483,11 +516,15 @@ export class MeterraService {
 
     const payer = this.activePayerDestination(snapshot, input.marketplace);
     if (!payer) {
-      const msg = this.payerWallet
-        ? `The payer wallet ${this.payerWallet.account.address} is not an active ${MARKETPLACES[input.marketplace].name} destination on the vault.`
-        : "Per-job payments need a payer wallet (METERRA_PAYER_KEY) or a marketplace API key.";
+      if (!this.payerWallet) {
+        const msg = "Per-job payments need a payer wallet (METERRA_PAYER_KEY) or a marketplace API key.";
+        this.fail(record, tx, msg, "CANCELLED");
+        throw new ServiceError(msg, "route_unavailable", "Set METERRA_AGENT_KEY so Meterra can derive the agent's payment wallet, or configure an API key.");
+      }
+      const url = approvalLink(vault, [{ address: this.payerWallet.account.address, marketplace: input.marketplace, payer: true }], this.dashboardUrl);
+      const msg = `The owner has not approved this agent's payment wallet ${this.payerWallet.account.address} for ${MARKETPLACES[input.marketplace].name} yet. Nothing was paid.`;
       this.fail(record, tx, msg, "CANCELLED");
-      throw new ServiceError(msg, "route_unavailable", "Ask the owner to approve the payer wallet as a destination for this marketplace, or configure an API key.");
+      throw new ServiceError(msg, "approval_needed", `Send your owner this link to approve it in one step: ${url} Then call run_job again.`, { approve_url: url });
     }
     record.destination = payer;
     const { jobId } = await this.beforeFunding(record, tx, async () => {
@@ -684,7 +721,55 @@ export class MeterraService {
   async tensorgridKey(dailyCap?: bigint): Promise<string> {
     const { vault, wallet } = this.requireSpend();
     if (!this.tensorgrid) throw new ServiceError("TensorGrid connector is not loaded.", "unsupported");
-    return this.tensorgrid.createApiKey(this.signOnlyPayer(vault, wallet), { dailyCap });
+    const key = await this.tensorgrid.createApiKey(this.signOnlyPayer(vault, wallet), { dailyCap });
+    this.local?.saveTensorgridKey(key);
+    this.hasTensorgridKey = true;
+    return key;
+  }
+
+  /**
+   * Signs the vault in to TensorGrid and keeps the key on this machine, the first time a TensorGrid
+   * rental needs it. The agent approves the sign-in message on the vault (ERC-1271); no money moves.
+   */
+  private async ensureTensorgridKey(vault: Address, wallet: Wallet): Promise<void> {
+    if (!this.tensorgrid) return;
+    try {
+      const key = await this.tensorgrid.createApiKey(this.signOnlyPayer(vault, wallet), { name: "meterra" });
+      this.local?.saveTensorgridKey(key);
+      this.hasTensorgridKey = true;
+    } catch (error) {
+      throw new ServiceError(
+        `Could not sign the vault in to TensorGrid: ${(error as Error).message.split("\n")[0]}`,
+        "tensorgrid_sign_in",
+        "Try again shortly. Nothing was paid.",
+      );
+    }
+  }
+
+  /** Approval links for the payment addresses this agent may need, for `meterra doctor` and the vault tool. */
+  async setupLinks(): Promise<{ approvals: (ApprovalRequest & { active: boolean })[]; approve_url: string | null; dashboard_url: string } | null> {
+    if (!this.vaultAddress) return null;
+    const snapshot = await readVault(this.client, this.vaultAddress);
+    const wanted: ApprovalRequest[] = [];
+    if (this.payerWallet) wanted.push({ address: this.payerWallet.account.address, marketplace: "idlex", payer: true });
+    if (this.hasTensorgridKey && this.tensorgrid) {
+      try {
+        const account = await this.tensorgrid.getAccount();
+        if (account.depositPayTo) wanted.push({ address: account.depositPayTo, marketplace: "tensorgrid" });
+      } catch {
+        // The account is unreachable right now; the rental itself will ask again.
+      }
+    }
+    const approvals = wanted.map((w) => ({
+      ...w,
+      active: snapshot.destinations.some((d) => d.address.toLowerCase() === w.address.toLowerCase() && d.marketplace === w.marketplace && d.active),
+    }));
+    const missing = approvals.filter((a) => !a.active);
+    return {
+      approvals,
+      approve_url: missing.length ? approvalLink(this.vaultAddress, missing, this.dashboardUrl) : null,
+      dashboard_url: dashboardLink(this.vaultAddress, { base: this.dashboardUrl }),
+    };
   }
 
   // ------------------------------------------------------------------------------------------------
@@ -739,7 +824,24 @@ export class MeterraService {
     const check = checkPurchase(policyStateFor(snapshot, record.agent), p);
     if (!check.allowed) {
       this.fail(record, tx, check.violations.map((v) => v.message).join(" "), "CANCELLED");
-      throw new ServiceError(`Not allowed by the vault policy: ${record.error}`, "policy", "Pick another offer, or ask the owner to change the vault policy.", check.violations);
+      const onlyDestination = check.violations.every((v) => v.code === "DestinationNotActive");
+      if (onlyDestination && p.destination) {
+        const payer = this.payerWallet?.account.address.toLowerCase() === p.destination.toLowerCase();
+        const url = approvalLink(record.vault, [{ address: p.destination, marketplace: p.marketplace as MarketplaceSlug, ...(payer ? { payer: true } : {}) }], this.dashboardUrl);
+        throw new ServiceError(
+          `The owner has not approved ${MARKETPLACES[p.marketplace as MarketplaceSlug]?.name ?? p.marketplace}'s payment address ${p.destination} yet. Nothing was paid.`,
+          "approval_needed",
+          `Send your owner this link to approve it in one step: ${url} Then call this tool again.`,
+          { approve_url: url, violations: check.violations },
+        );
+      }
+      const url = dashboardLink(record.vault, { section: "controls", base: this.dashboardUrl });
+      throw new ServiceError(
+        `Not allowed by the vault policy: ${record.error}`,
+        "policy",
+        `Pick another offer, or ask the owner to change the limit here: ${url}`,
+        { dashboard_url: url, violations: check.violations },
+      );
     }
     this.advance(record, tx, "POLICY_APPROVED");
   }

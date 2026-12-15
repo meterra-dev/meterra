@@ -13,6 +13,7 @@ import { MARKETPLACES, fromUnits as usdgText } from "@meterra/core";
 import { ConfigError, loadConfig, type MeterraConfig } from "./config";
 import { MeterraService } from "./service";
 import { FileStore } from "./store";
+import { FileLocalState } from "./local";
 import { createMcpServer, SERVER_INFO } from "./server";
 import { TOOLS, callTool, describeError } from "./tools";
 import { parseUsdg, toJson } from "./format";
@@ -25,9 +26,10 @@ Usage
   npx -y meterra serve [--port]  Start the same seven tools as a local HTTP API (127.0.0.1)
   npx -y meterra quote [--gpu H100] [--minutes 60] [--max-hourly 3]
   npx -y meterra vault           Show the vault's budget and this agent's limits
-  npx -y meterra doctor          Check configuration, marketplaces and the vault
+  npx -y meterra doctor          Check configuration, marketplaces and the vault, with a link
+                                 for anything the owner still needs to approve
   npx -y meterra tensorgrid-key [--daily-cap 20]
-                                 Sign the vault in to TensorGrid and create an API key
+                                 Sign the vault in to TensorGrid now (rentals do this by themselves)
 
 For whoever runs Meterra
   npx -y meterra deploy          Deploy the Meterra factory (asks for anything not set below)
@@ -42,9 +44,9 @@ Environment
   METERRA_AGENT_KEY      Private key of the agent address the owner added to the vault
   METERRA_RPC_URL        Robinhood Chain RPC (defaults to the public endpoint)
   METERRA_NETWORK        mainnet (default) or testnet
-  METERRA_SSH_PUBLIC_KEY Default SSH key for rentals
-  METERRA_PAYER_KEY      Optional wallet for x402 payments, approved by the owner as a destination
-  TENSORGRID_API_KEY     Optional, from \`meterra tensorgrid-key\`
+  METERRA_SSH_PUBLIC_KEY Optional SSH key for rentals (defaults to ~/.ssh, or one Meterra makes)
+  METERRA_PAYER_KEY      Optional wallet for x402 payments (defaults to one derived from the agent key)
+  TENSORGRID_API_KEY     Optional (Meterra signs the vault in to TensorGrid by itself)
   IDLEX_API_KEY          Optional idlex builder key (idx_...)
   METERRA_DEPLOYER_KEY   For deploy: key of the wallet paying gas (asked for, hidden, if not set)
   METERRA_FACTORY        For settle: the factory address (defaults to the deployed one)
@@ -206,7 +208,11 @@ function arg(args: string[], name: string): string | undefined {
 }
 
 function service(config: MeterraConfig): MeterraService {
-  return new MeterraService({ ...config, store: config.vault ? FileStore.forVault(config.vault) : undefined });
+  return new MeterraService({
+    ...config,
+    store: config.vault ? FileStore.forVault(config.vault) : undefined,
+    local: config.vault ? new FileLocalState(config.vault) : undefined,
+  });
 }
 
 async function startMcp(config: MeterraConfig) {
@@ -311,13 +317,16 @@ async function doctor(config: MeterraConfig) {
       line(false, `Vault: ${describeError(error).error}`);
     }
   }
-  if (config.tensorgridApiKey) {
+  if (config.vault && s.agentAddress) {
     try {
-      const tg = s.aggregator.connector("tensorgrid") as import("@meterra/core").TensorGridConnector;
-      const account = await tg.getAccount();
-      line(!!account.depositPayTo, `TensorGrid credits: ${account.available !== null ? usdgText(account.available) : "unknown"} USDG; deposit address to approve as a TensorGrid destination: ${account.depositPayTo ?? "not returned"}`);
+      const links = await s.setupLinks();
+      for (const a of links?.approvals ?? []) {
+        const what = a.payer ? `Agent payment wallet for ${MARKETPLACES[a.marketplace].name}` : `${MARKETPLACES[a.marketplace].name} deposit address`;
+        line(a.active, `${what} ${a.address}: ${a.active ? "approved" : "not approved yet"}`);
+      }
+      if (links?.approve_url) process.stdout.write(`\nApprove them in one step from the owner wallet:\n${links.approve_url}\n\n`);
     } catch (error) {
-      line(false, `TensorGrid account: ${describeError(error).error}`);
+      line(null, `Payment addresses: ${describeError(error).error}`);
     }
   }
   for (const h of await s.aggregator.health()) {
@@ -348,8 +357,8 @@ async function main() {
     case "verify-factory":
       return verifyFactory(config, args);
     case "tensorgrid-key": {
-      const key = await service(config).tensorgridKey(parseUsdg(arg(args, "daily-cap"), "--daily-cap"));
-      process.stdout.write(`TensorGrid API key created for the vault. Set it as TENSORGRID_API_KEY:\n${key}\n`);
+      await service(config).tensorgridKey(parseUsdg(arg(args, "daily-cap"), "--daily-cap"));
+      process.stdout.write(`TensorGrid API key created for the vault and saved on this machine. Rentals use it automatically.\n`);
       return;
     }
     default:

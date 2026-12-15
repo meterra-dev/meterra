@@ -11,6 +11,7 @@ export * from "./reconcile";
 export * from "./settle";
 export * from "./setup";
 export * from "./deployments";
+export * from "./links";
 export * from "./states";
 export * from "./types";
 export * from "./vault";

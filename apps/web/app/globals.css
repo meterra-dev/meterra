@@ -2227,3 +2227,141 @@ select.entry-box {
   margin-left: 4px;
   vertical-align: -1px;
 }
+
+/* ------------------------------------------------------------------ guided setup */
+
+.ask-slab,
+.ready-slab {
+  border: 1.5px solid var(--mint-dim);
+}
+
+.ask-slab .ask-what {
+  font-weight: 600;
+  margin-bottom: 2px;
+}
+
+.ready-slab .ready-step {
+  margin-top: 26px;
+  font-size: 18px;
+}
+
+.first-steps {
+  list-style: none;
+  counter-reset: step;
+  margin: 18px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 0;
+}
+
+.first-steps > li {
+  counter-increment: step;
+  position: relative;
+  padding: 16px 0 16px 48px;
+  border-top: 1px solid var(--line);
+}
+
+.first-steps > li:first-child {
+  border-top: 0;
+  padding-top: 4px;
+}
+
+.first-steps > li::before {
+  content: counter(step);
+  position: absolute;
+  left: 0;
+  top: 14px;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-family: var(--mono);
+  font-size: 14px;
+  font-weight: 600;
+  border: 1px solid var(--line-2);
+  color: var(--mute);
+}
+
+.first-steps > li:first-child::before {
+  top: 2px;
+}
+
+.first-steps > li[data-state="now"]::before {
+  background: var(--mint);
+  border-color: var(--mint);
+  color: var(--on-mint);
+}
+
+.first-steps > li[data-state="done"]::before {
+  border-color: var(--mint-dim);
+  color: var(--mint);
+}
+
+.first-steps > li[data-state="later"] {
+  color: var(--mute);
+}
+
+.first-steps .step-head {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  flex-wrap: wrap;
+  min-height: 28px;
+}
+
+.first-steps .step-done {
+  font-size: 14px;
+  color: var(--mint);
+}
+
+.first-steps p {
+  margin: 4px 0 0;
+  font-size: 15px;
+  color: var(--mute);
+  max-width: 52em;
+}
+
+.first-steps li > .pill {
+  margin-top: 12px;
+}
+
+.step-form {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-top: 12px;
+}
+
+.step-form .entry {
+  flex: 0 1 260px;
+}
+
+.step-form .pill {
+  margin-top: 29px;
+}
+
+.other-way {
+  margin-top: 18px;
+  border-top: 1px solid var(--line);
+  padding-top: 14px;
+}
+
+.other-way summary {
+  cursor: pointer;
+  font-size: 15px;
+  color: var(--mute);
+  width: fit-content;
+}
+
+.other-way summary:hover,
+.other-way[open] summary {
+  color: var(--text);
+}
+
+.other-way summary:focus-visible {
+  outline: 2px solid var(--mint);
+  outline-offset: 3px;
+  border-radius: 4px;
+}
