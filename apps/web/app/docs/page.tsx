@@ -17,6 +17,7 @@ const SECTIONS = [
   ["tools", "The seven tools"],
   ["marketplaces", "Marketplaces"],
   ["money", "How money moves"],
+  ["backup", "Backup funding"],
   ["receipts", "Receipts"],
   ["security", "Security model"],
   ["contracts", "Contracts"],
@@ -236,6 +237,34 @@ export default function Docs() {
             dispute the job from the dashboard; a disputed job is never charged a fee. Delivered value is worked out from the chain:
             what the job paid, minus recorded refunds, and for per-second billing no more than the time the agent reported at the
             job&apos;s hourly rate.
+          </p>
+
+          <h2 id="backup">Backup funding</h2>
+          <p>
+            A vault can borrow when a job costs more than it holds. You plug in up to three funding sources from the dashboard&apos;s
+            Backup tab. When an agent opens a job the vault cannot pay for by itself, the vault borrows just the difference, at that
+            moment, into itself. Nothing is borrowed while the vault can pay on its own, and every limit still applies: per job, per
+            day, per agent and per GPU hour.
+          </p>
+          <p>
+            Each source is a small contract made for one vault. It can send money only to that vault, and only the vault can ask it to
+            borrow. When refunds or deposits arrive, anyone can call the vault&apos;s <code>settleFunding</code> to pay the sources back
+            first; the hourly settle job does this too. Withdrawals never touch money held back for a repayment that is due soon.
+          </p>
+          <h3>Borrow against tokens, on Morpho</h3>
+          <p>
+            You deposit tokens you hold, such as USDe or a stock token, into the source, which keeps its own position on a Morpho
+            market that lends USDG. Your wallet never gives Morpho any permission. You choose how far it may borrow against the
+            tokens, always below the market&apos;s liquidation point, and you can take them back when nothing is owed. Interest is
+            charged only while a loan is open. If the tokens fall in price far enough, Morpho can liquidate them, as with any Morpho
+            loan. Longbow&apos;s markets are Morpho markets, so they work the same way.
+          </p>
+          <h3>A Priors credit line</h3>
+          <p>
+            Priors lends against an agent identity&apos;s credit line. You own the identity, and you make the source its delegate on
+            Priors, which lets the source borrow on the line straight into the vault. The dashboard can open a line by depositing stock
+            tokens with Priors; lines from an invite, your $PRIORS or Ethos work too. Loans run at least a week with a fixed fee, and
+            the source repays each one a day before it is due, holding that money back in the vault so it is there in time.
           </p>
 
           <h2 id="receipts">Receipts</h2>
