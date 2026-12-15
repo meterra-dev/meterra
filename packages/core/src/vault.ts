@@ -9,7 +9,7 @@ import {
   parseEventLogs,
   toHex,
 } from "viem";
-import { meterraFactoryAbi, meterraVaultAbi } from "./abi";
+import { meterraFactoryAbi, meterraVaultAbi, morphoFundingSourceAbi, priorsFundingSourceAbi } from "./abi";
 import { gpuFromId, gpuId } from "./gpu";
 import { marketplaceFromId, marketplaceId, type MarketplaceSlug } from "./marketplaces";
 import type { Payer } from "./connectors/base";
@@ -62,7 +62,23 @@ export interface VaultSnapshot {
   gpus: { id: Hex; key: string | null }[];
   destinations: VaultDestination[];
   agents: VaultAgent[];
+  /** Backup funding sources, in the order the vault tries them. Empty when none are plugged in. */
+  funding: VaultFundingSource[];
+  /** What the sources could add right now, in total. */
+  backupRoom: bigint;
   readAt: number;
+}
+
+export interface VaultFundingSource {
+  address: Address;
+  /** "morpho" borrows against collateral; "priors" draws on an agent's credit line. */
+  kind: "morpho" | "priors" | "unknown";
+  /** What it could lend the vault right now. */
+  room: bigint;
+  /** What it wants back now. */
+  owed: bigint;
+  /** Vault money held back for a repayment due soon. */
+  reserved: bigint;
 }
 
 export interface VaultJob {
@@ -115,9 +131,10 @@ export async function readVault(client: Client, vault: Address): Promise<VaultSn
       client.getBlock(),
     ]);
   const now = Number(block.timestamp);
-  const [destinationDetails, agentDetails] = await Promise.all([
+  const [destinationDetails, agentDetails, funding] = await Promise.all([
     Promise.all(destinations.map((d) => client.readContract({ ...c, functionName: "destination", args: [d] }))),
     Promise.all(agents.map((a) => client.readContract({ ...c, functionName: "agent", args: [a] }))),
+    readFunding(client, vault),
   ]);
   return {
     address: vault,
@@ -155,8 +172,34 @@ export async function readVault(client: Client, vault: Address): Promise<VaultSn
       const a = agentDetails[i]!;
       return { address, active: a.active, allowance: a.allowance, openJobs: Number(a.openJobs) };
     }),
+    funding,
+    backupRoom: funding.reduce((sum, f) => sum + f.room, 0n),
     readAt: now,
   };
+}
+
+/** Reads the vault's backup funding. Vaults made before backup funding existed have none. */
+export async function readFunding(client: Client, vault: Address): Promise<VaultFundingSource[]> {
+  let sources: readonly Address[];
+  try {
+    sources = await client.readContract({ address: vault, abi: meterraVaultAbi, functionName: "fundingSources" });
+  } catch {
+    return [];
+  }
+  return Promise.all(
+    sources.map(async (address) => {
+      const c = { address, abi: morphoFundingSourceAbi } as const;
+      const safe = async <T>(p: Promise<T>, fallback: T): Promise<T> => p.catch(() => fallback);
+      const [room, owed, reserved, isMorpho, isPriors] = await Promise.all([
+        safe(client.readContract({ ...c, functionName: "room" }), 0n),
+        safe(client.readContract({ ...c, functionName: "owed" }), 0n),
+        safe(client.readContract({ ...c, functionName: "reserved" }), 0n),
+        safe(client.readContract({ ...c, functionName: "MARKET_ID" }).then(() => true), false),
+        safe(client.readContract({ address, abi: priorsFundingSourceAbi, functionName: "AGENT_ID" }).then(() => true), false),
+      ]);
+      return { address, kind: isMorpho ? ("morpho" as const) : isPriors ? ("priors" as const) : ("unknown" as const), room, owed, reserved };
+    }),
+  );
 }
 
 export async function readJob(client: Client, vault: Address, jobId: bigint): Promise<VaultJob> {
@@ -206,6 +249,7 @@ export function policyStateFor(snapshot: VaultSnapshot, agent: Address | null): 
     maxJobsPerAgent: snapshot.policy.maxJobsPerAgent,
     openJobCount: snapshot.openJobCount,
     available: snapshot.available,
+    backupRoom: snapshot.frozen ? 0n : snapshot.backupRoom,
     approvedMarketplaces: snapshot.marketplaces.map((m) => m.slug).filter((s): s is MarketplaceSlug => s !== null),
     approvedGpus: snapshot.gpus.map((g) => g.key).filter((k): k is string => k !== null),
     activeDestinations: snapshot.destinations

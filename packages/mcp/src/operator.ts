@@ -8,16 +8,19 @@ import {
   DEFAULT_SETTLE_AFTER_SECONDS,
   fromUnits,
   meterraFactoryAbi,
+  meterraFundingFactoryAbi,
+  readFunding,
   meterraVaultAbi,
   planSettlement,
   readJob,
   type SettlementPlan,
 } from "@meterra/core";
-import { meterraFactoryBytecode } from "@meterra/core/bytecode";
+import { meterraFactoryBytecode, meterraFundingFactoryBytecode } from "@meterra/core/bytecode";
 
 /** The exact compiler settings the factory was built with, as published for source verification. */
 export const COMPILER_VERSION = "v0.8.28+commit.7893614a";
 export const FACTORY_CONTRACT_NAME = "src/MeterraFactory.sol:MeterraFactory";
+export const FUNDING_FACTORY_CONTRACT_NAME = "src/funding/MeterraFundingFactory.sol:MeterraFundingFactory";
 const SETTLED = 3;
 
 type Log = (line: string) => void;
@@ -89,6 +92,42 @@ export async function deployFactory(wallet: WalletClient, client: PublicClient, 
   return { factory, txHash: hash, block: receipt.blockNumber, settings: onChain };
 }
 
+export interface FundingDeployInput {
+  morpho: Address;
+  priorsPool: Address;
+  priorsSeatVault: Address;
+}
+
+export function fundingConstructorArgs(input: FundingDeployInput): Hex {
+  return encodeAbiParameters(parseAbiParameters("address, address, address"), [input.morpho, input.priorsPool, input.priorsSeatVault]);
+}
+
+/** Deploys the backup-funding factory, which vault owners use to create Morpho and Priors sources. */
+export async function deployFundingFactory(wallet: WalletClient, client: PublicClient, input: FundingDeployInput, log: Log = () => {}) {
+  for (const [name, address] of Object.entries(input)) {
+    const code = await client.getCode({ address: address as Address });
+    if (!code || code === "0x") throw new Error(`There is no contract at the ${name} address ${address} on this chain.`);
+  }
+  const hash = await wallet.deployContract({
+    abi: meterraFundingFactoryAbi,
+    bytecode: meterraFundingFactoryBytecode,
+    args: [input.morpho, input.priorsPool, input.priorsSeatVault],
+    account: wallet.account!,
+    chain: wallet.chain,
+  });
+  log(`Sent the funding factory deploy transaction ${hash}. Waiting for it to be included...`);
+  const receipt = await client.waitForTransactionReceipt({ hash });
+  if (receipt.status !== "success" || !receipt.contractAddress) throw new Error(`The deploy transaction failed: ${hash}`);
+  const fundingFactory = getAddress(receipt.contractAddress);
+  const read = (functionName: "MORPHO" | "PRIORS_POOL" | "PRIORS_SEAT_VAULT") =>
+    client.readContract({ address: fundingFactory, abi: meterraFundingFactoryAbi, functionName }) as Promise<Address>;
+  const onChain = { morpho: getAddress(await read("MORPHO")), priorsPool: getAddress(await read("PRIORS_POOL")), priorsSeatVault: getAddress(await read("PRIORS_SEAT_VAULT")) };
+  for (const k of Object.keys(onChain) as (keyof FundingDeployInput)[]) {
+    if (onChain[k] !== getAddress(input[k])) throw new Error(`The funding factory reports ${k} = ${onChain[k]}, expected ${input[k]}.`);
+  }
+  return { fundingFactory, txHash: hash, block: receipt.blockNumber, settings: onChain };
+}
+
 export function verificationInput(): string {
   return readFileSync(new URL("../verify/MeterraFactory.input.json", import.meta.url), "utf8");
 }
@@ -101,6 +140,8 @@ export async function verifyOnBlockscout(options: {
   explorer: string;
   address: Address;
   constructorArgs: Hex;
+  /** Defaults to the vault factory. */
+  contractName?: string;
   fetch?: typeof fetch;
   pollMs?: number;
   attempts?: number;
@@ -113,7 +154,7 @@ export async function verifyOnBlockscout(options: {
       action: "verifysourcecode",
       codeformat: "solidity-standard-json-input",
       contractaddress: options.address,
-      contractname: FACTORY_CONTRACT_NAME,
+      contractname: options.contractName ?? FACTORY_CONTRACT_NAME,
       compilerversion: COMPILER_VERSION,
       sourceCode: verificationInput(),
       constructorArguements: options.constructorArgs.slice(2),
@@ -144,6 +185,9 @@ export interface SettleSummary {
   waiting: number;
   failed: { vault: Address; jobId: bigint; error: string }[];
   feesTaken: bigint;
+  /** Vaults whose backup funding was paid back (or would be, in a dry run). */
+  repaid: { vault: Address; owed: bigint; txHash?: Hex }[];
+  repayFailed: { vault: Address; error: string }[];
 }
 
 /**
@@ -177,7 +221,7 @@ export async function settleAll(options: {
   }
 
   const count = Number(await client.readContract({ address: factory, abi: meterraFactoryAbi, functionName: "vaultCount" }));
-  const summary: SettleSummary = { vaults: count, scanned: 0, settled: [], waiting: 0, failed: [], feesTaken: 0n };
+  const summary: SettleSummary = { vaults: count, scanned: 0, settled: [], waiting: 0, failed: [], feesTaken: 0n, repaid: [], repayFailed: [] };
   for (let i = 0; i < count; i++) {
     const vault = getAddress((await client.readContract({ address: factory, abi: meterraFactoryAbi, functionName: "vaultAt", args: [BigInt(i)] })) as Address);
     const jobs = Number(await client.readContract({ address: vault, abi: meterraVaultAbi, functionName: "jobCount" }));
@@ -217,6 +261,35 @@ export async function settleAll(options: {
         log(`Could not settle ${vault} job ${id}: ${(error as Error).message.split("\n")[0]}`);
       }
     }
+    await repayFunding(vault);
   }
   return summary;
+
+  /** Pays back what the vault's backup funding wants now, once its jobs are settled. Anyone may do this. */
+  async function repayFunding(vault: Address) {
+    const sources = await readFunding(client as never, vault);
+    const owed = sources.reduce((sum, f) => sum + f.owed, 0n);
+    if (owed === 0n) return;
+    if (dryRun) {
+      log(`Would pay back ${fromUnits(owed)} USDG of backup funding for ${vault}`);
+      summary.repaid.push({ vault, owed });
+      return;
+    }
+    try {
+      const hash = await wallet!.writeContract({
+        address: vault,
+        abi: meterraVaultAbi,
+        functionName: "settleFunding",
+        account: wallet!.account!,
+        chain: wallet!.chain,
+      });
+      const receipt = await client.waitForTransactionReceipt({ hash });
+      if (receipt.status !== "success") throw new Error(`transaction ${hash} reverted`);
+      summary.repaid.push({ vault, owed, txHash: hash });
+      log(`Paid back backup funding for ${vault} (owed ${fromUnits(owed)} USDG), tx ${hash}`);
+    } catch (error) {
+      summary.repayFailed.push({ vault, error: (error as Error).message.split("\n")[0]! });
+      log(`Could not pay back backup funding for ${vault}: ${(error as Error).message.split("\n")[0]}`);
+    }
+  }
 }

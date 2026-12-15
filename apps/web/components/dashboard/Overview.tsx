@@ -91,6 +91,7 @@ export function Overview({
           </p>
           <p className="dim" style={{ marginTop: 10, fontSize: 15 }}>
             {money(vault.balance_usdg)} USDG in the vault, {money(vault.committed_usdg)} committed to open jobs
+            {vault.backup_funding && Number(vault.backup_funding.room_usdg) > 0 && <>, plus {money(vault.backup_funding.room_usdg)} of backup funding</>}
           </p>
           <div className="usage">
             <Gauge

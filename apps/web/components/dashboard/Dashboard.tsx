@@ -12,15 +12,17 @@ import { Activity } from "./Activity";
 import { Controls, type VaultCall } from "./Controls";
 import { Agents } from "./Agents";
 import { Approvals } from "./Approvals";
+import { Funding } from "./Funding";
 import { TextField, addressError } from "./ui";
 import type { JobView, Runner, VaultView } from "./types";
 
-type Tab = "overview" | "activity" | "controls" | "agents";
+type Tab = "overview" | "activity" | "controls" | "agents" | "backup";
 const TABS: { id: Tab; label: string }[] = [
   { id: "overview", label: "Overview" },
   { id: "activity", label: "Activity" },
   { id: "controls", label: "Controls" },
   { id: "agents", label: "Agents" },
+  { id: "backup", label: "Backup" },
 ];
 
 type Toast = { kind: "pending" | "done" | "error"; text: string; hash?: Hex } | null;
@@ -31,7 +33,7 @@ const ERC20 = [
   { type: "function", name: "transfer", stateMutability: "nonpayable", inputs: [{ name: "to", type: "address" }, { name: "v", type: "uint256" }], outputs: [{ type: "bool" }] },
 ] as const;
 
-const SECTIONS: readonly string[] = ["overview", "activity", "controls", "agents"];
+const SECTIONS: readonly string[] = ["overview", "activity", "controls", "agents", "backup"];
 
 export function Dashboard({ factory }: { factory: Address | null }) {
   const [account, setAccount] = useState<Address | null>(null);
@@ -553,6 +555,7 @@ export function Dashboard({ factory }: { factory: Address | null }) {
                     }}
                   />
                 )}
+                {tab === "backup" && <Funding vault={vault} isOwner={isOwner} account={account} run={run} send={send} />}
                 <nav className="thumb-nav" aria-label="Vault sections">
                   {TABS.map((t) => (
                     <button key={t.id} type="button" aria-current={tab === t.id ? "page" : undefined} onClick={() => setTab(t.id)}>
@@ -594,6 +597,7 @@ function TabIcon({ id }: { id: Tab }) {
   const common = { width: 20, height: 20, viewBox: "0 0 20 20", fill: "none", stroke: "currentColor", strokeWidth: 1.8, strokeLinecap: "round" as const, "aria-hidden": true };
   if (id === "overview") return <svg {...common}><path d="M3 15a7 7 0 0 1 14 0" /><path d="M10 15l3.5-4" /></svg>;
   if (id === "activity") return <svg {...common}><path d="M4 5h12M4 10h12M4 15h8" /></svg>;
+  if (id === "backup") return <svg {...common}><path d="M10 3l6 2.5v4.2c0 3.6-2.5 6.3-6 7.3-3.5-1-6-3.7-6-7.3V5.5z" /><path d="M10 7v6M7 10h6" /></svg>;
   if (id === "controls") return <svg {...common}><path d="M4 6h7M15 6h1M4 14h1M9 14h7" /><circle cx="13" cy="6" r="2" /><circle cx="7" cy="14" r="2" /></svg>;
   return <svg {...common}><circle cx="10" cy="7" r="3" /><path d="M4 17a6 6 0 0 1 12 0" /></svg>;
 }

@@ -85,6 +85,23 @@ export function clients(account: Address) {
 }
 
 const REVERT_MESSAGES: Record<string, string> = {
+  NotVaultOwner: "Only the vault's owner can add backup funding to it.",
+  TooManyFundingSources: "A vault can use at most three backup funding sources. Turn one off first.",
+  InvalidFundingSource: "That source was not made for this vault.",
+  WouldExceedLtv: "Taking that much collateral out would leave the loan too close to liquidation. Pay it back first or take out less.",
+  LtvTooHigh: "That borrowing limit is too close to the market's liquidation point.",
+  WrongLoanToken: "That Morpho market does not lend USDG.",
+  NotController: "Only the identity's owner can do this on Priors.",
+  NotOwnerOf: "Only the identity's owner can do this on Priors.",
+  LineTooSmall: "That deposit is too small for a Priors line. Deposit more.",
+  TokenCapReached: "Priors has reached its limit of lines for that token. Try another token or a smaller amount.",
+  AssetNotAccepted: "Priors does not accept that token for lines.",
+  LendingHeld: "Priors has paused new lines on that token for now. Try again later or pick another token.",
+  PriceUnavailable: "Priors cannot read a fresh price for that token right now. Try again later.",
+  NoFeeRoom: "Priors cannot back a new line of that size right now. Try a smaller amount later.",
+  PositionOpen: "This identity already has a stock line open on Priors.",
+  NotEligible: "Priors does not allow this identity to open a stock line.",
+  VaultPaused: "Priors has paused new stock lines for now.",
   NotOwner: "Only the vault's owner can do this.",
   NotAgent: "That address is not an active agent on this vault.",
   IsFrozen: "The vault is frozen. Unfreeze it first.",
@@ -106,7 +123,7 @@ export function explainError(error: unknown): string {
     if (revert instanceof ContractFunctionRevertedError) {
       const name = revert.data?.errorName;
       if (name && REVERT_MESSAGES[name]) return REVERT_MESSAGES[name];
-      if (name) return `The vault refused: ${name}.`;
+      if (name) return `The contract refused: ${name}.`;
     }
     return error.shortMessage;
   }

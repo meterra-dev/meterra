@@ -287,6 +287,13 @@ export class MeterraService {
       balance_usdg: usdg(s.balance),
       available_usdg: usdg(s.available),
       committed_usdg: usdg(s.committed),
+      backup_funding: s.funding.length
+        ? {
+            note: "When a job needs more than the vault holds, the vault borrows the difference from these sources and pays it back from refunds and deposits.",
+            room_usdg: usdg(s.backupRoom),
+            sources: s.funding.map((f) => ({ address: f.address, kind: f.kind, room_usdg: usdg(f.room), owed_now_usdg: usdg(f.owed), held_back_usdg: usdg(f.reserved) })),
+          }
+        : null,
       policy: {
         max_gpu_hourly_usdg: usdg(s.policy.maxGpuHourlyRate),
         max_per_job_usdg: usdg(s.policy.maxPerJob),

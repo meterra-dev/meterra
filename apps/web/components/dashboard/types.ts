@@ -20,6 +20,10 @@ export interface VaultView {
   approved_gpus: string[];
   destinations: { address: string; marketplace: string; active: boolean; active_from: string }[];
   agents: { address: string; active: boolean; allowance_usdg: string; open_jobs: number }[];
+  backup_funding: {
+    room_usdg: string;
+    sources: { address: string; kind: "morpho" | "priors" | "unknown"; room_usdg: string; owed_now_usdg: string; held_back_usdg: string }[];
+  } | null;
   job_count: number;
   pending_owner: string | null;
   read_at: string;
