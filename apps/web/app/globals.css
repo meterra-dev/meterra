@@ -1035,7 +1035,7 @@ pre {
   min-width: 0;
   font-family: var(--mono);
   font-weight: 600;
-  font-size: clamp(26px, 5.4vw, 68px);
+  font-size: clamp(16px, 2.5vw, 34px);
   line-height: 1.1;
   letter-spacing: -0.04em;
   overflow-wrap: anywhere;
@@ -1225,6 +1225,23 @@ pre {
   padding-right: 88px;
 }
 
+/* Commands wrap so every character stays visible on a phone; copying still gives the one-line command. */
+.snippet pre code {
+  white-space: pre-wrap;
+  word-break: break-all;
+}
+
+.handbook-text .snippet {
+  margin-top: 12px;
+}
+
+.handbook-text .snippet pre {
+  margin: 0;
+  padding: 0 88px 0 0;
+  border: 0;
+  background: none;
+}
+
 .snippet .copy-button {
   position: absolute;
   top: 12px;
@@ -1380,6 +1397,60 @@ pre {
 
 .handbook-text .handbook-scroll {
   overflow-x: auto;
+}
+
+/* Names and paths in tables stay whole instead of breaking mid-word. */
+.handbook-text td code {
+  white-space: nowrap;
+  overflow-wrap: normal;
+}
+
+.handbook-text td.stack-small {
+  font-size: 14px;
+}
+
+/* On phones, each row becomes a short block: the name, what it does, then labelled details. */
+@media (max-width: 700px) {
+  .handbook-text .stack-table thead {
+    display: none;
+  }
+
+  .handbook-text .stack-table,
+  .handbook-text .stack-table tbody,
+  .handbook-text .stack-table tr,
+  .handbook-text .stack-table td {
+    display: block;
+    width: 100%;
+  }
+
+  .handbook-text .stack-table tr {
+    padding: 14px 0;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .handbook-text .stack-table td {
+    padding: 0;
+    border: 0;
+  }
+
+  .handbook-text .stack-table td + td {
+    margin-top: 6px;
+  }
+
+  .handbook-text .stack-table td code {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  .handbook-text .stack-table td.stack-title code {
+    font-size: 15px;
+    font-weight: 600;
+  }
+
+  .handbook-text .stack-table td[data-label]::before {
+    content: attr(data-label) ": ";
+    color: var(--mute);
+  }
 }
 
 .handbook-text .aside-note {

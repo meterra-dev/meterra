@@ -24,3 +24,15 @@ export function CopyButton({ text, label = "Copy" }: { text: string; label?: str
     </button>
   );
 }
+
+/** A command in a box with a copy button. Long commands wrap instead of hiding off the edge. */
+export function CommandBlock({ command }: { command: string }) {
+  return (
+    <div className="snippet">
+      <pre>
+        <code>{command}</code>
+      </pre>
+      <CopyButton text={command} />
+    </div>
+  );
+}

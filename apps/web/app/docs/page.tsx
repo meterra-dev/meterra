@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { CommandBlock } from "@/components/CopyButton";
 import Link from "next/link";
 import { SiteHeader } from "@/components/SiteHeader";
 import { SiteFooter } from "@/components/SiteFooter";
@@ -124,13 +125,9 @@ export default function Docs() {
             already filled in. No Node.js needed.
           </p>
           <h3>macOS or Linux</h3>
-          <pre>
-            <code>{`curl -fsSL https://www.meterra.site/install.sh | sh -s 0xYourVault`}</code>
-          </pre>
+          <CommandBlock command="curl -fsSL https://www.meterra.site/install.sh | sh -s 0xYourVault" />
           <h3>Windows (PowerShell)</h3>
-          <pre>
-            <code>{`$env:METERRA_VAULT='0xYourVault'; irm https://www.meterra.site/install.ps1 | iex`}</code>
-          </pre>
+          <CommandBlock command="$env:METERRA_VAULT='0xYourVault'; irm https://www.meterra.site/install.ps1 | iex" />
           <p>
             It installs Meterra, makes the agent&apos;s wallet on that computer (the key never leaves it), and connects Claude Code,
             Claude Desktop, Cursor, Windsurf, Codex and Hermes if they are installed. Then it opens a link to your dashboard, where
@@ -147,7 +144,7 @@ export default function Docs() {
           <h2 id="tools">The seven tools</h2>
           <p>Every amount is a USDG decimal string, such as <code>&quot;2.5&quot;</code>. Errors come back with a stable <code>code</code> and a <code>hint</code> saying what to do next.</p>
           <div className="handbook-scroll">
-            <table>
+            <table className="stack-table">
               <thead>
                 <tr>
                   <th>Tool</th>
@@ -159,10 +156,10 @@ export default function Docs() {
               <tbody>
                 {TOOLS.map(([name, what, money, inputs]) => (
                   <tr key={name}>
-                    <td><code>{name}</code></td>
+                    <td className="stack-title"><code>{name}</code></td>
                     <td>{what}</td>
-                    <td>{money}</td>
-                    <td style={{ fontSize: 14 }}>{inputs}</td>
+                    <td data-label="Moves money">{money}</td>
+                    <td data-label="Inputs" className="stack-small">{inputs}</td>
                   </tr>
                 ))}
               </tbody>
@@ -187,7 +184,7 @@ export default function Docs() {
           </p>
           <p>This site also serves a hosted, read-only API. It never moves money, since that needs the agent&apos;s key:</p>
           <div className="handbook-scroll">
-            <table>
+            <table className="stack-table">
               <tbody>
                 <tr>
                   <td><code>GET /api/v1/offers</code></td>
