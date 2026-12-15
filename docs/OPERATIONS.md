@@ -47,8 +47,10 @@ disputed are left alone. Run it by hand with "Run workflow", optionally as a dry
 
 ## 4. Publish the agent package
 
-Add an npm automation token as the repository secret `NPM_TOKEN`, then run the `Publish to npm` workflow. Agents install
-Meterra with `npx -y meterra`.
+`meterra` is on npm and publishes through npm trusted publishing: on the package's npm settings, GitHub Actions is the
+trusted publisher for `meterra-dev/meterra` and `publish.yml`, so no token is stored anywhere. To release, raise the
+version in `packages/mcp/package.json`, push, and run the `Publish to npm` workflow. Agents install Meterra with
+`npx -y meterra`.
 
 ## When the contracts change
 

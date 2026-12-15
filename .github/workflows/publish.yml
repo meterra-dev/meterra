@@ -19,6 +19,8 @@ jobs:
         with:
           node-version: 22
           registry-url: https://registry.npmjs.org
+      # Trusted publishing (no token) needs npm 11.5.1 or newer.
+      - run: npm install -g npm@^11.5.1
       - run: npm ci
       - name: Contracts
         working-directory: contracts
@@ -29,6 +31,7 @@ jobs:
         # The exports map points at TypeScript sources used inside this repo; npm users get the CLI only.
         run: npm pkg delete exports -w meterra
       - name: Publish
+        # Uses npm trusted publishing from this workflow. NPM_TOKEN is only a fallback and can be removed.
         run: npm publish -w meterra --access public --provenance
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
