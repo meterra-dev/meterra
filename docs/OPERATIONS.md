@@ -22,24 +22,25 @@ npm run deploy
 The command asks for the three addresses and, with hidden input, the private key of the wallet paying for gas. It checks
 the network, the USDG contract and the wallet's ETH before sending anything, shows a summary, and only deploys after you type
 `deploy`. It then reads every setting back from the chain, saves the details to `~/.meterra/deployments/<chain id>.json`
-and publishes the source on the explorer. If publishing fails, run `npx -y meterra verify-factory <address>` later.
+and publishes the source on the explorer. The explorer sometimes blocks scripted requests with a bot check; if publishing
+fails, verify it on the explorer's contract page instead: "Verify & publish", method "Solidity (Standard JSON input)",
+compiler v0.8.28+commit.7893614a, contract `src/MeterraFactory.sol:MeterraFactory`, and upload
+`packages/mcp/verify/MeterraFactory.input.json`.
 
 Use `METERRA_NETWORK=testnet` for the testnet, and `METERRA_RPC_URL` for a private RPC.
 
-## 2. Point the website at it
+## 2. Record the address
 
-In Vercel, set:
+Add the new address to `packages/core/src/deployments.ts` and push. The website, the CLI and the settle job all use it from
+there, so nothing needs setting in Vercel. The mainnet factory is `0xa05bf1c75C233Fe54685553506D3122aeFFcB6d2`.
 
-- `NEXT_PUBLIC_METERRA_FACTORY`: the factory address. The dashboard can create vaults and the main button becomes "Open dashboard".
-- `NEXT_PUBLIC_SITE_URL`: the site's address, used for canonical links and the sitemap.
-- `METERRA_RPC_URL`: optional, a private RPC for the hosted API.
+Optional Vercel settings: `NEXT_PUBLIC_METERRA_FACTORY` to override the address, `NEXT_PUBLIC_SITE_URL` once the site has
+its own domain (Vercel's production domain is used until then), and `METERRA_RPC_URL` for a private RPC.
 
 ## 3. Turn on settlement
 
-The `Settle jobs` workflow runs every hour on GitHub Actions. It stays idle until both are set in the repository settings:
-
-- Variable `METERRA_FACTORY`: the factory address.
-- Secret `METERRA_SETTLER_KEY`: the settler's private key. The settler wallet needs a little ETH for gas.
+The `Settle jobs` workflow runs every hour on GitHub Actions. It stays idle until the repository secret
+`METERRA_SETTLER_KEY` holds the settler's private key. The settler wallet needs a little ETH for gas.
 
 Each run settles closed jobs that closed at least 6 hours earlier and takes 1% of their delivered value. Jobs the owner
 disputed are left alone. Run it by hand with "Run workflow", optionally as a dry run that only reports.

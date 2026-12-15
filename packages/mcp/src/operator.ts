@@ -8,12 +8,12 @@ import {
   DEFAULT_SETTLE_AFTER_SECONDS,
   fromUnits,
   meterraFactoryAbi,
-  meterraFactoryBytecode,
   meterraVaultAbi,
   planSettlement,
   readJob,
   type SettlementPlan,
 } from "@meterra/core";
+import { meterraFactoryBytecode } from "@meterra/core/bytecode";
 
 /** The exact compiler settings the factory was built with, as published for source verification. */
 export const COMPILER_VERSION = "v0.8.28+commit.7893614a";

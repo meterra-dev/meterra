@@ -1,7 +1,8 @@
 name: Settle jobs
 
-# Settles closed jobs every hour and takes the 1% fee. It stays idle until the repository variable
-# METERRA_FACTORY is set, and needs the secret METERRA_SETTLER_KEY (the factory's settler).
+# Settles closed jobs every hour and takes the 1% fee. It uses the deployed factory unless the
+# repository variable METERRA_FACTORY says otherwise, and stays idle until the secret
+# METERRA_SETTLER_KEY (the factory's settler) is set.
 on:
   schedule:
     - cron: "17 * * * *"
@@ -21,18 +22,28 @@ concurrency:
 
 jobs:
   settle:
-    if: ${{ vars.METERRA_FACTORY != '' }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - name: Check the settler key is set
+        id: key
+        run: |
+          if [ -z "$KEY" ]; then echo "METERRA_SETTLER_KEY is not set yet; nothing to do." && echo "ready=false" >> "$GITHUB_OUTPUT"; else echo "ready=true" >> "$GITHUB_OUTPUT"; fi
+        env:
+          KEY: ${{ secrets.METERRA_SETTLER_KEY }}
+      - if: steps.key.outputs.ready == 'true'
+        uses: actions/checkout@v4
+      - if: steps.key.outputs.ready == 'true'
+        uses: actions/setup-node@v4
         with:
           node-version: 22
           cache: npm
-      - run: npm ci
-      - run: npm run build -w meterra
+      - if: steps.key.outputs.ready == 'true'
+        run: npm ci
+      - if: steps.key.outputs.ready == 'true'
+        run: npm run build -w meterra
       - name: Settle
+        if: steps.key.outputs.ready == 'true'
         run: node packages/mcp/dist/cli.js settle ${{ inputs.dry_run && '--dry-run' || '' }}
         env:
           METERRA_FACTORY: ${{ vars.METERRA_FACTORY }}

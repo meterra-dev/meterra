@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { createInterface } from "node:readline";
 import { createPublicClient, createWalletClient, getAddress, http, isAddress, type Address, type Hex } from "viem";
 import { privateKeyToAccount } from "viem/accounts";
-import { USDG_ADDRESS, explorerAddressUrl, meterraFactoryAbi, robinhoodChain, robinhoodTestnet } from "@meterra/core";
+import { FACTORY_ADDRESS, USDG_ADDRESS, explorerAddressUrl, meterraFactoryAbi, robinhoodChain, robinhoodTestnet } from "@meterra/core";
 import { constructorArgs, deployFactory, preflightDeploy, settleAll, verifyOnBlockscout } from "./operator";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import { formatEther } from "viem";
@@ -47,7 +47,7 @@ Environment
   TENSORGRID_API_KEY     Optional, from \`meterra tensorgrid-key\`
   IDLEX_API_KEY          Optional idlex builder key (idx_...)
   METERRA_DEPLOYER_KEY   For deploy: key of the wallet paying gas (asked for, hidden, if not set)
-  METERRA_FACTORY        For settle: the factory address
+  METERRA_FACTORY        For settle: the factory address (defaults to the deployed one)
   METERRA_SETTLER_KEY    For settle: the settler's private key
 `;
 
@@ -174,7 +174,7 @@ async function verifyFactory(config: MeterraConfig, args: string[]) {
 
 async function settle(config: MeterraConfig, args: string[]) {
   const { chain, transport, client } = chainFor(config);
-  const factoryText = arg(args, "factory") ?? process.env.METERRA_FACTORY?.trim();
+  const factoryText = arg(args, "factory") ?? (process.env.METERRA_FACTORY?.trim() || FACTORY_ADDRESS[chain.id]);
   if (!factoryText || !isAddress(factoryText, { strict: false })) throw new ConfigError("Set METERRA_FACTORY (or --factory) to the factory address.");
   const dryRun = args.includes("--dry-run");
   const keyText = process.env.METERRA_SETTLER_KEY?.trim();
