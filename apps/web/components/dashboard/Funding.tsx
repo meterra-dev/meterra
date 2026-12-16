@@ -15,7 +15,7 @@ import {
   priorsPoolAbi,
   priorsStockVaultAbi,
 } from "@meterra/core";
-import { CHAIN, addressUrl, clients } from "@/lib/wallet";
+import { CHAIN, WalletProblem, addressUrl, clients } from "@/lib/wallet";
 import { FUNDING_FACTORY, LENDING, SITE } from "@/lib/site";
 import { money, type Runner, type VaultView } from "./types";
 import { MoneyField, TextField, amountError } from "./ui";
@@ -95,7 +95,7 @@ export function Funding({ vault, isOwner, account, run, send }: { vault: VaultVi
     try {
       const res = await fetch(`/api/v1/vaults/${vaultAddress}/funding`, { cache: "no-store" });
       const body = await res.json();
-      if (!res.ok) throw new Error(body?.error ?? `Could not read backup funding (${res.status}).`);
+      if (!res.ok) throw new WalletProblem(body?.error ?? `Could not read backup funding (${res.status}).`);
       setSources(body.sources as Detail[]);
       setError(null);
     } catch (e) {
@@ -109,7 +109,7 @@ export function Funding({ vault, isOwner, account, run, send }: { vault: VaultVi
 
   /** Simulates, then sends, one contract call from the connected wallet. */
   const write = async (w: Write): Promise<Hex> => {
-    if (!account) throw new Error("Connect the owner wallet first.");
+    if (!account) throw new WalletProblem("Connect the owner wallet first.");
     const { wallet, public: pub } = clients(account);
     const { request } = await pub.simulateContract({ account, address: w.address, abi: w.abi, functionName: w.functionName, args: w.args ?? [] } as never);
     return wallet.writeContract(request as never);
@@ -429,7 +429,7 @@ function AddFunding({
 async function newestSource(account: Address, vault: Address): Promise<Address> {
   const list = await clients(account).public.readContract({ address: FUNDING_FACTORY!, abi: meterraFundingFactoryAbi, functionName: "sourcesOf", args: [vault] });
   const last = list[list.length - 1];
-  if (!last) throw new Error("The new source could not be found. Reload the page and check Backup funding.");
+  if (!last) throw new WalletProblem("The new source could not be found. Reload the page and check Backup funding.");
   return getAddress(last);
 }
 
@@ -453,7 +453,7 @@ function MorphoAdd({ vault, account, run, write, turnOn, onDone }: { vault: Vaul
     fetch("/api/v1/lending/markets")
       .then(async (r) => {
         const body = await r.json();
-        if (!r.ok) throw new Error(body?.error ?? "Could not load Morpho markets.");
+        if (!r.ok) throw new WalletProblem(body?.error ?? "Could not load Morpho markets.");
         const list = body.markets as MarketView[];
         setMarkets(list);
         if (list[0]) setSelected(list[0].id);
@@ -470,8 +470,8 @@ function MorphoAdd({ vault, account, run, write, turnOn, onDone }: { vault: Vaul
     fetch(`/api/v1/lending/markets/${otherId}`)
       .then(async (r) => {
         const body = await r.json();
-        if (!r.ok) throw new Error(body?.error ?? "Could not read that market.");
-        if ((body as MarketView).params.loanToken.toLowerCase() !== USDG_ADDRESS[CHAIN.id]?.toLowerCase()) throw new Error("That market does not lend USDG.");
+        if (!r.ok) throw new WalletProblem(body?.error ?? "Could not read that market.");
+        if ((body as MarketView).params.loanToken.toLowerCase() !== USDG_ADDRESS[CHAIN.id]?.toLowerCase()) throw new WalletProblem("That market does not lend USDG.");
         setOtherMarket(body as MarketView);
         setOtherError(null);
       })
@@ -663,7 +663,7 @@ function PriorsAdd({ vault, account, run, write, turnOn, onDone }: { vault: Vaul
     fetch(`/api/v1/lending/priors/${agentId}`)
       .then(async (r) => {
         const body = await r.json();
-        if (!r.ok) throw new Error(body?.error ?? "Could not read Priors.");
+        if (!r.ok) throw new WalletProblem(body?.error ?? "Could not read Priors.");
         setView(body as PriorsView);
       })
       .catch((e) => setViewError((e as Error).message));

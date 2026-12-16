@@ -4,6 +4,7 @@ import type { Address } from "viem";
 export const FACTORY_ADDRESS: Record<number, Address> = {
   // Robinhood Chain mainnet, deployed December 15, 2026.
   4663: "0x7E663CcC6a2A726a2D505702D2cdABF3DE2699Fb",
+<<<<<<< HEAD
 };
 
 /** Meterra backup-funding factories, by chain id. */
@@ -27,4 +28,6 @@ export const LENDING_ADDRESSES: Record<
     // ERC-8004 identity registry.
     identityRegistry: "0x8004A169FB4a3325136EB29fA0ceB6D2e539a432",
   },
+=======
+>>>>>>> main
 };

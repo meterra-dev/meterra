@@ -7,6 +7,8 @@ import {
   createPublicClient,
   createWalletClient,
   custom,
+  getAddress,
+  http,
   numberToHex,
   type Address,
   type EIP1193Provider,
@@ -34,28 +36,54 @@ export function getProvider(): EIP1193Provider | null {
   return typeof window !== "undefined" && window.ethereum ? window.ethereum : null;
 }
 
+/** A message written for the person, as opposed to a raw error from a wallet or the browser. */
+export class WalletProblem extends Error {}
+
+/** Wallets answer with an array, a single address, or occasionally nothing. */
+function firstAccount(answer: unknown): Address | null {
+  const list = Array.isArray(answer) ? answer : typeof answer === "string" ? [answer] : [];
+  const first = list.find((a): a is string => typeof a === "string" && /^0x[0-9a-fA-F]{40}$/.test(a));
+  // Lowercase first: a wallet that returns a badly checksummed address would otherwise be rejected.
+  return first ? getAddress(first.toLowerCase()) : null;
+}
+
 export async function requestAccount(): Promise<Address> {
   const provider = getProvider();
-  if (!provider) throw new Error("No browser wallet found. Install a wallet such as MetaMask or Rabby, then reload this page.");
-  const accounts = (await provider.request({ method: "eth_requestAccounts" })) as Address[];
-  if (!accounts[0]) throw new Error("Your wallet did not share an account.");
-  return accounts[0];
+  if (!provider) throw new WalletProblem("No wallet found on this device. Open this page in your wallet's browser, or choose WalletConnect.");
+  const account = firstAccount(await provider.request({ method: "eth_requestAccounts" }));
+  if (!account) throw new WalletProblem("Your wallet did not share an account. Unlock it and try again.");
+  return account;
 }
 
 export async function currentAccount(): Promise<Address | null> {
   const provider = getProvider();
   if (!provider) return null;
-  const accounts = (await provider.request({ method: "eth_accounts" })) as Address[];
-  return accounts[0] ?? null;
+  try {
+    return firstAccount(await provider.request({ method: "eth_accounts" }));
+  } catch {
+    return null;
+  }
+}
+
+/** The wallet's current chain as a number. Wallets answer with hex ("0x1237"), a decimal string or a number. */
+export function parseChainId(answer: unknown): number | null {
+  if (typeof answer === "number" && Number.isFinite(answer)) return answer;
+  if (typeof answer === "bigint") return Number(answer);
+  if (typeof answer === "string") {
+    const t = answer.trim();
+    const n = /^0x[0-9a-f]+$/i.test(t) ? parseInt(t, 16) : /^\d+$/.test(t) ? parseInt(t, 10) : NaN;
+    return Number.isFinite(n) ? n : null;
+  }
+  return null;
 }
 
 /** Switches the wallet to Robinhood Chain, adding the network first if the wallet does not know it. */
 export async function ensureChain(): Promise<void> {
   const provider = getProvider();
-  if (!provider) throw new Error("No browser wallet found.");
+  if (!provider) throw new WalletProblem("No wallet found on this device. Open this page in your wallet's browser, or choose WalletConnect.");
   const chainId = numberToHex(CHAIN.id);
-  const current = (await provider.request({ method: "eth_chainId" })) as string;
-  if (current.toLowerCase() === chainId) return;
+  const current = parseChainId(await provider.request({ method: "eth_chainId" }).catch(() => null));
+  if (current === CHAIN.id) return;
   try {
     await provider.request({ method: "wallet_switchEthereumChain", params: [{ chainId }] });
   } catch (error) {
@@ -75,12 +103,15 @@ export async function ensureChain(): Promise<void> {
   }
 }
 
+/** Reads go straight to Robinhood Chain, so they work whatever network or wallet app is connected. */
+const reader = createPublicClient({ chain: CHAIN, transport: http(undefined, { retryCount: 2 }) });
+
 export function clients(account: Address) {
   const provider = getProvider();
-  if (!provider) throw new Error("No browser wallet found.");
+  if (!provider) throw new WalletProblem("Your wallet is no longer connected. Connect it again.");
   return {
     wallet: createWalletClient({ chain: CHAIN, transport: custom(provider), account }),
-    public: createPublicClient({ chain: CHAIN, transport: custom(provider) }),
+    public: reader,
   };
 }
 
@@ -115,21 +146,40 @@ const REVERT_MESSAGES: Record<string, string> = {
   NotJobAgentOrOwner: "Only the job's agent or the owner can do this.",
 };
 
-/** Turns wallet and contract errors into one plain sentence. */
+const CANCELLED = "You cancelled the request in your wallet.";
+const UNEXPECTED = "Your wallet answered in a way this page did not expect. Try again, or connect with WalletConnect instead.";
+
+/**
+ * Turns wallet and contract errors into one plain sentence for the person. Raw technical errors are never shown:
+ * they go to the browser console for debugging, and the person gets a message they can act on.
+ */
 export function explainError(error: unknown): string {
+  if (error instanceof WalletProblem) return error.message;
+  if (typeof console !== "undefined") console.error("[meterra]", error);
+  const code = (error as { code?: number })?.code;
+  if (code === 4001) return CANCELLED;
+  if (code === 4100) return "Your wallet has not allowed this page yet. Open your wallet, approve the connection and try again.";
+  if (code === 4902) return `Your wallet does not know ${CHAIN.name}. Add it in your wallet, then try again.`;
+  if (code === -32002) return "Your wallet already has a request waiting. Open your wallet to answer it.";
   if (error instanceof BaseError) {
-    if (error.walk((e) => e instanceof UserRejectedRequestError)) return "You cancelled the request in your wallet.";
+    if (error.walk((e) => e instanceof UserRejectedRequestError)) return CANCELLED;
     const revert = error.walk((e) => e instanceof ContractFunctionRevertedError);
     if (revert instanceof ContractFunctionRevertedError) {
       const name = revert.data?.errorName;
       if (name && REVERT_MESSAGES[name]) return REVERT_MESSAGES[name];
+<<<<<<< HEAD
       if (name) return `The contract refused: ${name}.`;
+=======
+      return "The contract refused this transaction. Nothing was sent and no fee was charged.";
+>>>>>>> main
     }
-    return error.shortMessage;
+    const text = `${error.shortMessage} ${error.details ?? ""}`;
+    if (/insufficient funds/i.test(text)) return `Your wallet does not have enough ETH on ${CHAIN.name} for the network fee.`;
+    if (/chain|network/i.test(text) && /mismatch|does not match|switch/i.test(text)) return `Switch your wallet to ${CHAIN.name} and try again.`;
+    if (/http request failed|fetch|timed? ?out|network error/i.test(text)) return `Could not reach ${CHAIN.name} just now. Check your connection and try again.`;
+    return "Something went wrong talking to your wallet. Try again; if it keeps happening, reload the page.";
   }
-  const code = (error as { code?: number })?.code;
-  if (code === 4001) return "You cancelled the request in your wallet.";
-  return (error as Error)?.message ?? "Something went wrong.";
+  return UNEXPECTED;
 }
 
 export function shortAddress(a: string): string {

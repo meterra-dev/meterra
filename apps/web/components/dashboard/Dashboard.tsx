@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { encodeFunctionData, formatUnits, getAddress, isAddress, type Address, type Hex } from "viem";
 import { USDG_ADDRESS, dayOffsetFromTimezone, meterraFactoryAbi, meterraVaultAbi, parseApprovals, recommendedSetup, setupArgs, type ApprovalRequest } from "@meterra/core";
-import { CHAIN, clients, currentAccount, ensureChain, explainError, getProvider, requestAccount, shortAddress, store, txUrl } from "@/lib/wallet";
+import { CHAIN, WalletProblem, clients, currentAccount, ensureChain, explainError, getProvider, requestAccount, shortAddress, store, txUrl } from "@/lib/wallet";
 import { chooseBrowserWallet, connectWalletConnect, findBrowserWallets, forgetWallet, restoreWallet, walletConnectEnabled, walletTurnedOff, type BrowserWallet } from "@/lib/wallets";
 import { WalletPicker } from "./WalletPicker";
 import { Overview } from "./Overview";
@@ -54,6 +54,8 @@ export function Dashboard({ factory }: { factory: Address | null }) {
   const [linkedAgent, setLinkedAgent] = useState<Address | null>(null);
   const [picker, setPicker] = useState<BrowserWallet[] | null>(null);
   const [providerTick, setProviderTick] = useState(0);
+  const [vaultsFailed, setVaultsFailed] = useState(false);
+  const [vaultsRetry, setVaultsRetry] = useState(0);
   const toastTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
 
   const isOwner = !!(account && vault && vault.owner.toLowerCase() === account.toLowerCase());
@@ -89,7 +91,7 @@ export function Dashboard({ factory }: { factory: Address | null }) {
   useEffect(() => {
     const provider = getProvider();
     if (!provider?.on) return;
-    const onAccounts = (accounts: string[]) => setAccount(accounts[0] ? getAddress(accounts[0]) : null);
+    const onAccounts = (accounts: string[]) => setAccount(typeof accounts?.[0] === "string" ? getAddress(accounts[0].toLowerCase()) : null);
     provider.on("accountsChanged", onAccounts as never);
     return () => provider.removeListener?.("accountsChanged", onAccounts as never);
   }, [providerTick]);
@@ -99,23 +101,23 @@ export function Dashboard({ factory }: { factory: Address | null }) {
     try {
       const res = await fetch(`/api/v1/vaults/${address}`, { cache: "no-store" });
       const body = await res.json();
-      if (!res.ok) throw new Error(body?.error ?? `Could not read the vault (${res.status}).`);
+      if (!res.ok) throw new WalletProblem(body?.error ?? `Could not read the vault (${res.status}).`);
       setVault(body as VaultView);
       setVaultError(null);
     } catch (error) {
       if (!quiet) {
         setVault(null);
-        setVaultError((error as Error).message);
+        setVaultError(error instanceof WalletProblem ? error.message : "Could not reach Meterra just now. Check your connection; this page tries again on its own.");
       }
     }
     try {
       const res = await fetch(`/api/v1/vaults/${address}/jobs?limit=50`, { cache: "no-store" });
       const body = await res.json();
-      if (!res.ok) throw new Error(body?.error ?? `Could not read jobs (${res.status}).`);
+      if (!res.ok) throw new WalletProblem(body?.error ?? `Could not read jobs (${res.status}).`);
       setJobs(body.jobs as JobView[]);
       setJobsError(null);
     } catch (error) {
-      if (!quiet) setJobsError((error as Error).message);
+      if (!quiet) setJobsError(error instanceof WalletProblem ? error.message : "Could not load the job history just now. This page tries again on its own.");
     }
   }, []);
 
@@ -136,9 +138,9 @@ export function Dashboard({ factory }: { factory: Address | null }) {
       return;
     }
     let cancelled = false;
+    setVaultsFailed(false);
     (async () => {
       try {
-        await ensureChain();
         const { public: pub } = clients(account);
         const usdg = USDG_ADDRESS[CHAIN.id];
         if (usdg) {
@@ -154,14 +156,17 @@ export function Dashboard({ factory }: { factory: Address | null }) {
           setOwnedVaults([]);
         }
       } catch (error) {
-        if (!cancelled) setConnectError(explainError(error));
+        if (!cancelled) {
+          setVaultsFailed(true);
+          setConnectError(explainError(error));
+        }
       }
     })();
     return () => {
       cancelled = true;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [account, factory]);
+  }, [account, factory, vaultsRetry]);
 
   function selectVault(address: Address | null) {
     setVaultAddress(address);
@@ -211,9 +216,10 @@ export function Dashboard({ factory }: { factory: Address | null }) {
     setConnecting(true);
     try {
       const a = await requestAccount();
-      await ensureChain();
       setAccount(getAddress(a));
       setProviderTick((t) => t + 1);
+      // Reading needs no particular network; only sending does, and that asks again before each transaction.
+      await ensureChain().catch(() => undefined);
     } catch (error) {
       setConnectError(explainError(error));
     } finally {
@@ -235,7 +241,7 @@ export function Dashboard({ factory }: { factory: Address | null }) {
       if (hash) {
         showToast({ kind: "pending", text: `${label}: waiting for Robinhood Chain to confirm.`, hash });
         const receipt = await clients(account!).public.waitForTransactionReceipt({ hash });
-        if (receipt.status !== "success") throw new Error("The transaction failed on chain. Nothing changed.");
+        if (receipt.status !== "success") throw new WalletProblem("The transaction failed on chain. Nothing changed.");
         showToast({ kind: "done", text: `${label}: done.`, hash }, 8000);
       } else {
         showToast({ kind: "done", text: `${label}: done.` }, 6000);
@@ -254,7 +260,7 @@ export function Dashboard({ factory }: { factory: Address | null }) {
 
   /** Sends owner calls to the vault: one call directly, several as one multicall transaction. */
   const send = async (calls: VaultCall[]): Promise<Hex> => {
-    if (!account || !vaultAddress) throw new Error("Connect the owner wallet first.");
+    if (!account || !vaultAddress) throw new WalletProblem("Connect the owner wallet first.");
     const { wallet, public: pub } = clients(account);
     const resolved = calls;
     if (resolved.length === 1) {
@@ -274,7 +280,7 @@ export function Dashboard({ factory }: { factory: Address | null }) {
 
   /** A plain USDG transfer to the vault: one confirmation, and the vault counts it like a deposit. */
   const deposit = async (amount: bigint): Promise<Hex> => {
-    if (!account || !vaultAddress) throw new Error("Connect the owner wallet first.");
+    if (!account || !vaultAddress) throw new WalletProblem("Connect the owner wallet first.");
     const usdg = USDG_ADDRESS[CHAIN.id]!;
     const { wallet, public: pub } = clients(account);
     const { request } = await pub.simulateContract({ account, address: usdg, abi: ERC20, functionName: "transfer", args: [vaultAddress, amount] });
@@ -290,21 +296,21 @@ export function Dashboard({ factory }: { factory: Address | null }) {
       body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "eth_getBalance", params: [who, "latest"] }),
     });
     const body = (await res.json()) as { result?: string };
-    if (!body.result) throw new Error("Could not read the balance.");
+    if (!body.result) throw new WalletProblem("Could not read the balance.");
     return BigInt(body.result);
   }, [account]);
 
   /** Sends the agent a little ETH from the owner's wallet for its network fees. */
   const fundAgent = async (to: Address, wei: bigint): Promise<Hex> => {
-    if (!account) throw new Error("Connect the owner wallet first.");
+    if (!account) throw new WalletProblem("Connect the owner wallet first.");
     const { wallet, public: pub } = clients(account);
     const balance = await pub.getBalance({ address: account });
-    if (balance < wei) throw new Error("Your wallet does not have enough ETH on Robinhood Chain for this. Lower the amount or add ETH first.");
+    if (balance < wei) throw new WalletProblem("Your wallet does not have enough ETH on Robinhood Chain for this. Lower the amount or add ETH first.");
     return wallet.sendTransaction({ to, value: wei });
   };
 
   const createVault = async (): Promise<Hex> => {
-    if (!account || !factory) throw new Error("Connect a wallet first.");
+    if (!account || !factory) throw new WalletProblem("Connect a wallet first.");
     const { wallet, public: pub } = clients(account);
     // The vault starts ready: recommended limits, every marketplace and GPU, and the owner's local day.
     const setup = recommendedSetup(dayOffsetFromTimezone(new Date().getTimezoneOffset()));
@@ -377,6 +383,23 @@ export function Dashboard({ factory }: { factory: Address | null }) {
                   </Link>
                 </div>
               </>
+            ) : ownedVaults === null && vaultsFailed ? (
+              <>
+                <h1>Your vaults did not load</h1>
+                <p className="welcome-line">{connectError ?? `Your wallet is connected, but reading your vaults from ${CHAIN.name} failed.`} Nothing was changed.</p>
+                <div className="action-line" style={{ marginTop: 24 }}>
+                  <button
+                    type="button"
+                    className="pill pill-mint"
+                    onClick={() => {
+                      setConnectError(null);
+                      setVaultsRetry((n) => n + 1);
+                    }}
+                  >
+                    Try again
+                  </button>
+                </div>
+              </>
             ) : ownedVaults === null ? (
               <div aria-busy="true">
                 <div className="shimmer" style={{ height: 44, width: "70%" }} />
@@ -426,7 +449,7 @@ export function Dashboard({ factory }: { factory: Address | null }) {
                 </ul>
               </>
             )}
-            {connectError && (
+            {connectError && !(account && ownedVaults === null && vaultsFailed) && (
               <p className="entry-error" role="alert" style={{ marginTop: 16, fontSize: 15 }}>
                 {connectError}
               </p>
