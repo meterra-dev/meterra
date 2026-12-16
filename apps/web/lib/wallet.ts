@@ -167,11 +167,7 @@ export function explainError(error: unknown): string {
     if (revert instanceof ContractFunctionRevertedError) {
       const name = revert.data?.errorName;
       if (name && REVERT_MESSAGES[name]) return REVERT_MESSAGES[name];
-<<<<<<< HEAD
-      if (name) return `The contract refused: ${name}.`;
-=======
       return "The contract refused this transaction. Nothing was sent and no fee was charged.";
->>>>>>> main
     }
     const text = `${error.shortMessage} ${error.details ?? ""}`;
     if (/insufficient funds/i.test(text)) return `Your wallet does not have enough ETH on ${CHAIN.name} for the network fee.`;

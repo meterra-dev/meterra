@@ -32,12 +32,8 @@ Use `METERRA_NETWORK=testnet` for the testnet, and `METERRA_RPC_URL` for a priva
 ## 2. Record the address
 
 Add the new address to `packages/core/src/deployments.ts` and push. The website, the CLI and the settle job all use it from
-<<<<<<< HEAD
 there, so nothing needs setting in Vercel. The mainnet factory is `0x7E663CcC6a2A726a2D505702D2cdABF3DE2699Fb`, and the backup-funding factory is
 `0x4B2636A9771E465B51e511409BA78b48511D66Cd`.
-=======
-there, so nothing needs setting in Vercel. The mainnet factory is `0x7E663CcC6a2A726a2D505702D2cdABF3DE2699Fb`.
->>>>>>> main
 
 Optional Vercel settings: `NEXT_PUBLIC_METERRA_FACTORY` to override the address, `NEXT_PUBLIC_SITE_URL` once the site has
 its own domain (Vercel's production domain is used until then), and `METERRA_RPC_URL` for a private RPC.
