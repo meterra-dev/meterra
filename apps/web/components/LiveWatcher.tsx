@@ -6,6 +6,10 @@ import { Watcher } from "./Watcher";
 const GPUS = ["H100", "A100", "H200", "L40S", "RTX 4090"] as const;
 const NAMES: Record<string, string> = { tensorgrid: "TensorGrid", latens: "Latens", idlex: "idlex" };
 /** The limit drawn on both eyes. It matches the example limits further down the page. */
+
+/** An error whose message is written for the reader. */
+class ShownError extends Error {}
+
 export const EXAMPLE_LIMIT = 4;
 const REFRESH_MS = 30_000;
 
@@ -133,15 +137,15 @@ export function LiveWatcher() {
         const res = await fetch(`/api/v1/offers?gpu=${encodeURIComponent(gpu)}&duration_minutes=60&limit=20&rentable_only=true`);
         const body = await res.json();
         if (id !== request.current) return;
-        if (!res.ok) throw new Error(body?.error ?? `The offers service answered ${res.status}`);
+        if (!res.ok) throw new ShownError(body?.error ?? "The GPU offers did not load. Trying again shortly.");
         const data = body as ApiResult;
-        if (data.sources.length > 0 && data.sources.every((s) => !s.ok)) throw new Error("None of the marketplaces answered just now.");
+        if (data.sources.length > 0 && data.sources.every((s) => !s.ok)) throw new ShownError("None of the marketplaces answered just now.");
         setState({ kind: "ready", data });
       } catch (error) {
         if (id !== request.current) return;
         // A failed background refresh keeps the last good prices on screen.
         if (quiet) return;
-        setState({ kind: "error", message: (error as Error).message || "Could not reach the offers service." });
+        setState({ kind: "error", message: error instanceof ShownError ? error.message : "Could not reach the GPU marketplaces just now. Trying again shortly." });
       }
     },
     [gpu],
