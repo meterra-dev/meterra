@@ -2183,7 +2183,7 @@ select.entry-box {
   }
   .thumb-nav {
     display: grid;
-    grid-template-columns: repeat(4, 1fr);
+    grid-template-columns: repeat(5, 1fr);
     position: fixed;
     left: 12px;
     right: 12px;

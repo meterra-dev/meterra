@@ -9,6 +9,7 @@ import {MessageHashUtils} from "@openzeppelin/contracts/utils/cryptography/Messa
 import {Address} from "@openzeppelin/contracts/utils/Address.sol";
 import {EnumerableSet} from "@openzeppelin/contracts/utils/structs/EnumerableSet.sol";
 import {IMeterraFactory} from "./interfaces/IMeterraFactory.sol";
+import {IMeterraFundingSource} from "./interfaces/IMeterraFundingSource.sol";
 
 /// @title MeterraVault
 /// @notice A USDG budget vault owned by one person. The owner sets spending policies and gives agents a
@@ -23,6 +24,11 @@ import {IMeterraFactory} from "./interfaces/IMeterraFactory.sol";
 ///        not committed.
 ///      The factory's settler can only record a settlement and take a fee of at most 1% of the value the
 ///      job delivered, which is itself capped at what the job paid.
+///      Backup funding: the owner may plug in up to three funding sources (for example a Morpho position or
+///      a Priors credit line, see src/funding). When an agent opens a job the vault cannot cover, the vault
+///      asks them for the shortfall; it trusts only its own balance, never a source's return value. Money a
+///      source needs for a repayment due soon is held back from agents, and anyone can send the vault's
+///      spare money back to the sources with `settleFunding`, which can only lower what the owner owes.
 contract MeterraVault is IERC1271, ReentrancyGuard {
     using SafeERC20 for IERC20;
     using EnumerableSet for EnumerableSet.AddressSet;
@@ -109,6 +115,12 @@ contract MeterraVault is IERC1271, ReentrancyGuard {
     // Constants and immutables
     // ------------------------------------------------------------------------------------------------
 
+    /// @notice Most funding sources a vault can use at once.
+    uint256 public constant MAX_FUNDING_SOURCES = 3;
+    /// @dev Gas each funding source gets for a draw, and for a view, so a broken one cannot stall the vault.
+    uint256 private constant SOURCE_DRAW_GAS = 2_000_000;
+    uint256 private constant SOURCE_VIEW_GAS = 500_000;
+
     /// @notice Longest waiting period an owner may set for new payment destinations.
     uint64 public constant MAX_DESTINATION_DELAY = 30 days;
     /// @notice Waiting period a new vault starts with.
@@ -139,6 +151,7 @@ contract MeterraVault is IERC1271, ReentrancyGuard {
     mapping(address agent => Agent) private _agents;
     mapping(uint256 jobId => Job) private _jobs;
     mapping(bytes32 hash => bool) public approvedHashes;
+    address[] private _fundingSources;
 
     EnumerableSet.Bytes32Set private _marketplaceSet;
     EnumerableSet.Bytes32Set private _gpuSet;
@@ -202,6 +215,9 @@ contract MeterraVault is IERC1271, ReentrancyGuard {
     event OwnershipTransferStarted(address indexed previousOwner, address indexed newOwner);
     event OwnershipTransferred(address indexed previousOwner, address indexed newOwner);
     event Swept(address indexed token, address indexed to, uint256 amount);
+    event FundingSourcesSet(address[] sources);
+    event FundingDrawn(address indexed source, uint256 amount);
+    event FundingRepaid(address indexed source, uint256 amount);
 
     // ------------------------------------------------------------------------------------------------
     // Errors
@@ -233,6 +249,8 @@ contract MeterraVault is IERC1271, ReentrancyGuard {
     error DeliveredExceedsPaid(uint128 deliveredValue, uint128 paid);
     error InvalidSettlementStatus();
     error CannotSweepUsdg();
+    error TooManyFundingSources(uint256 count, uint256 max);
+    error InvalidFundingSource(address source);
 
     // ------------------------------------------------------------------------------------------------
     // Modifiers
@@ -252,10 +270,12 @@ contract MeterraVault is IERC1271, ReentrancyGuard {
     // Construction
     // ------------------------------------------------------------------------------------------------
 
-    constructor(IERC20 usdg_, address owner_, Setup memory setup) {
-        if (address(usdg_) == address(0) || owner_ == address(0)) revert ZeroAddress();
+    constructor(IERC20 usdg_, IMeterraFactory factory_, address owner_, Setup memory setup) {
+        if (address(usdg_) == address(0) || address(factory_) == address(0) || owner_ == address(0)) {
+            revert ZeroAddress();
+        }
         usdg = usdg_;
-        factory = IMeterraFactory(msg.sender);
+        factory = factory_;
         owner = owner_;
         destinationDelay = DEFAULT_DESTINATION_DELAY;
         emit OwnershipTransferred(address(0), owner_);
@@ -276,10 +296,29 @@ contract MeterraVault is IERC1271, ReentrancyGuard {
     // Views
     // ------------------------------------------------------------------------------------------------
 
-    /// @notice USDG the vault holds that is not committed to an open job.
+    /// @notice USDG the vault holds that is neither committed to an open job nor held back for a funding
+    ///         source's repayment that falls due soon.
     function available() public view returns (uint256) {
         uint256 held = usdg.balanceOf(address(this));
-        return held > committed ? held - committed : 0;
+        uint256 locked = committed + reservedForFunding();
+        return held > locked ? held - locked : 0;
+    }
+
+    /// @notice What the funding sources need held back for repayments that fall due soon. A source that
+    ///         cannot answer counts as needing everything, so a repayment is never spent by mistake; the
+    ///         owner can unplug it.
+    function reservedForFunding() public view returns (uint256 total) {
+        for (uint256 i; i < _fundingSources.length; ++i) {
+            try IMeterraFundingSource(_fundingSources[i]).reserved{gas: SOURCE_VIEW_GAS}() returns (uint256 r) {
+                total += r;
+            } catch {
+                return type(uint128).max;
+            }
+        }
+    }
+
+    function fundingSources() external view returns (address[] memory) {
+        return _fundingSources;
     }
 
     /// @notice Total USDG the vault holds, committed or not.
@@ -438,6 +477,26 @@ contract MeterraVault is IERC1271, ReentrancyGuard {
     }
 
     /// @notice Stops all new jobs and payments. Closing jobs and withdrawing still work.
+    /// @notice Replaces the vault's funding sources, tried in this order. An empty list turns backup
+    ///         funding off. Each source must name this vault.
+    function setFundingSources(address[] calldata sources) external onlyOwner {
+        if (sources.length > MAX_FUNDING_SOURCES) revert TooManyFundingSources(sources.length, MAX_FUNDING_SOURCES);
+        for (uint256 i; i < sources.length; ++i) {
+            address s = sources[i];
+            if (s == address(0) || s.code.length == 0) revert InvalidFundingSource(s);
+            for (uint256 k; k < i; ++k) {
+                if (sources[k] == s) revert InvalidFundingSource(s);
+            }
+            try IMeterraFundingSource(s).vault() returns (address v) {
+                if (v != address(this)) revert InvalidFundingSource(s);
+            } catch {
+                revert InvalidFundingSource(s);
+            }
+        }
+        _fundingSources = sources;
+        emit FundingSourcesSet(sources);
+    }
+
     function freeze() external onlyOwner {
         frozen = true;
         emit FrozenSet(true);
@@ -500,6 +559,7 @@ contract MeterraVault is IERC1271, ReentrancyGuard {
         if (wouldSpend > pol.dailyLimit) revert DailyLimitExceeded(wouldSpend, pol.dailyLimit);
         if (p.maxAmount > a.allowance) revert AllowanceExceeded(p.maxAmount, a.allowance);
         uint256 free = available();
+        if (p.maxAmount > free && _fundingSources.length > 0) free = _drawFunding(p.maxAmount - free);
         if (p.maxAmount > free) revert InsufficientAvailable(p.maxAmount, free);
 
         spentToday = wouldSpend;
@@ -613,6 +673,50 @@ contract MeterraVault is IERC1271, ReentrancyGuard {
         if (msg.sender != owner && !_agents[msg.sender].active) revert NotAgent();
         approvedHashes[hash] = false;
         emit HashRevoked(hash, msg.sender);
+    }
+
+    // ------------------------------------------------------------------------------------------------
+    // Backup funding
+    // ------------------------------------------------------------------------------------------------
+
+    /// @notice Sends the vault's spare USDG to each funding source, up to what the source wants back, and
+    ///         has it repay its lender. Anyone may call it, including while the vault is frozen: it moves
+    ///         only uncommitted money, and only towards lowering what the owner owes.
+    function settleFunding() external nonReentrant {
+        for (uint256 i; i < _fundingSources.length; ++i) {
+            address s = _fundingSources[i];
+            uint256 want;
+            try IMeterraFundingSource(s).owed{gas: SOURCE_VIEW_GAS}() returns (uint256 o) {
+                want = o;
+            } catch {
+                continue;
+            }
+            uint256 held = usdg.balanceOf(address(this));
+            uint256 spare = held > committed ? held - committed : 0;
+            uint256 amount = want < spare ? want : spare;
+            if (amount > 0) {
+                usdg.safeTransfer(s, amount);
+                emit FundingRepaid(s, amount);
+            }
+            // A source that fails to settle keeps the money for its next settle, which anyone can call.
+            try IMeterraFundingSource(s).settle{gas: SOURCE_DRAW_GAS}() {} catch {}
+        }
+    }
+
+    /// @dev Asks each source in turn for what is still missing, counting only what actually arrived.
+    function _drawFunding(uint256 need) private returns (uint256) {
+        for (uint256 i; i < _fundingSources.length && need > 0; ++i) {
+            address s = _fundingSources[i];
+            uint256 before = usdg.balanceOf(address(this));
+            try IMeterraFundingSource(s).draw{gas: SOURCE_DRAW_GAS}(need) {} catch {}
+            uint256 afterDraw = usdg.balanceOf(address(this));
+            if (afterDraw > before) {
+                uint256 got = afterDraw - before;
+                emit FundingDrawn(s, got);
+                need = got >= need ? 0 : need - got;
+            }
+        }
+        return available();
     }
 
     // ------------------------------------------------------------------------------------------------

@@ -4,6 +4,7 @@ pragma solidity 0.8.28;
 import {IERC20} from "@openzeppelin/contracts/token/ERC20/IERC20.sol";
 import {IMeterraFactory} from "./interfaces/IMeterraFactory.sol";
 import {MeterraVault} from "./MeterraVault.sol";
+import {MeterraVaultDeployer} from "./MeterraVaultDeployer.sol";
 
 /// @title MeterraFactory
 /// @notice Creates owner-controlled budget vaults and holds the protocol settings they read.
@@ -15,6 +16,9 @@ contract MeterraFactory is IMeterraFactory {
 
     /// @notice The settlement token, USDG on Robinhood Chain.
     IERC20 public immutable usdg;
+
+    /// @notice Holds the vault code, so this contract stays under the size limit. Created with the factory.
+    MeterraVaultDeployer public immutable vaultDeployer;
 
     address public admin;
     address public pendingAdmin;
@@ -58,6 +62,7 @@ contract MeterraFactory is IMeterraFactory {
         }
         if (feeBps_ > MAX_FEE_BPS) revert FeeTooHigh(feeBps_, MAX_FEE_BPS);
         usdg = usdg_;
+        vaultDeployer = new MeterraVaultDeployer();
         admin = admin_;
         settler = settler_;
         feeCollector = feeCollector_;
@@ -83,7 +88,7 @@ contract MeterraFactory is IMeterraFactory {
 
     function _create(address owner, MeterraVault.Setup memory setup) private returns (MeterraVault vault) {
         if (owner == address(0)) revert ZeroAddress();
-        vault = new MeterraVault(usdg, owner, setup);
+        vault = vaultDeployer.deploy(usdg, owner, setup);
         isVault[address(vault)] = true;
         _vaultsOf[owner].push(address(vault));
         _allVaults.push(address(vault));

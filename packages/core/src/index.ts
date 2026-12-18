@@ -20,3 +20,4 @@ export * from "./connectors/x402";
 export * from "./connectors/tensorgrid";
 export * from "./connectors/latens";
 export * from "./connectors/idlex";
+export * from "./lending";

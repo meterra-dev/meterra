@@ -1,12 +1,21 @@
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
-import { mkdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
 import { createInterface } from "node:readline";
-import { createPublicClient, createWalletClient, getAddress, http, isAddress, type Address, type Hex } from "viem";
+import { createPublicClient, createWalletClient, getAddress, http, isAddress, type Address, type Chain, type Hex, type PublicClient, type WalletClient } from "viem";
 import { privateKeyToAccount } from "viem/accounts";
-import { FACTORY_ADDRESS, USDG_ADDRESS, explorerAddressUrl, meterraFactoryAbi, meterraVaultAbi, robinhoodChain, robinhoodTestnet } from "@meterra/core";
-import { constructorArgs, deployFactory, preflightDeploy, settleAll, verifyOnBlockscout } from "./operator";
+import { FACTORY_ADDRESS, LENDING_ADDRESSES, USDG_ADDRESS, explorerAddressUrl, meterraFactoryAbi, meterraVaultAbi, robinhoodChain, robinhoodTestnet } from "@meterra/core";
+import {
+  FUNDING_FACTORY_CONTRACT_NAME,
+  constructorArgs,
+  deployFactory,
+  deployFundingFactory,
+  fundingConstructorArgs,
+  preflightDeploy,
+  settleAll,
+  verifyOnBlockscout,
+} from "./operator";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import { formatEther } from "viem";
 import { MARKETPLACES, fromUnits as usdgText } from "@meterra/core";
@@ -39,7 +48,8 @@ Usage
 
 For whoever runs Meterra
   meterra deploy                 Deploy the Meterra factory (asks for anything not set below)
-      [--admin 0x..] [--settler 0x..] [--fee-collector 0x..] [--fee-bps 100] [--no-verify] [--yes]
+      [--admin 0x..] [--settler 0x..] [--fee-collector 0x..] [--fee-bps 100] [--no-funding] [--no-verify] [--yes]
+  meterra deploy-funding         Deploy only the backup-funding factory (Morpho and Priors sources)
   meterra verify-factory <address>
                                  Publish the factory's source on the explorer (deploy does this too)
   meterra settle                 Settle closed jobs and take the fee (METERRA_FACTORY, METERRA_SETTLER_KEY)
@@ -146,11 +156,7 @@ async function deploy(config: MeterraConfig, args: string[]) {
   process.stderr.write(`\nFactory deployed at ${result.factory}\n${link}\n`);
 
   const record = { network: config.network, chainId: chain.id, factory: result.factory, txHash: result.txHash, block: result.block.toString(), ...result.settings, deployedAt: new Date().toISOString() };
-  const dir = join(homedir(), ".meterra", "deployments");
-  mkdirSync(dir, { recursive: true });
-  const file = join(dir, `${chain.id}.json`);
-  writeFileSync(file, JSON.stringify(record, null, 2) + "\n");
-  process.stderr.write(`Saved the details to ${file}\n`);
+  saveDeployment(chain.id, record);
 
   if (!args.includes("--no-verify") && chain.id === robinhoodChain.id) {
     process.stderr.write("Publishing the source on the explorer...\n");
@@ -158,8 +164,74 @@ async function deploy(config: MeterraConfig, args: string[]) {
     process.stderr.write(`${v.message}\n`);
     if (!v.ok) process.stderr.write(`To try again later: meterra verify-factory ${result.factory}\n`);
   }
+  let fundingFactory: Address | undefined;
+  if (!args.includes("--no-funding") && LENDING_ADDRESSES[chain.id]) {
+    fundingFactory = await deployFunding(wallet, client, chain, args);
+  }
   process.stdout.write(`${result.factory}\n`);
   process.stderr.write(`\nNext: set NEXT_PUBLIC_METERRA_FACTORY=${result.factory} in Vercel, and METERRA_FACTORY to the same address for the settle job.\n`);
+  if (fundingFactory) process.stderr.write(`Also set NEXT_PUBLIC_METERRA_FUNDING_FACTORY=${fundingFactory} in Vercel.\n`);
+}
+
+function saveDeployment(chainId: number, fields: Record<string, unknown>) {
+  const dir = join(homedir(), ".meterra", "deployments");
+  mkdirSync(dir, { recursive: true });
+  const file = join(dir, `${chainId}.json`);
+  let existing: Record<string, unknown> = {};
+  try {
+    existing = JSON.parse(readFileSync(file, "utf8"));
+  } catch {}
+  writeFileSync(file, JSON.stringify({ ...existing, ...fields }, null, 2) + "\n");
+  process.stderr.write(`Saved the details to ${file}\n`);
+}
+
+/** Deploys the backup-funding factory with the chain's Morpho and Priors addresses, then publishes its source. */
+async function deployFunding(wallet: WalletClient, client: PublicClient, chain: Chain, args: string[]): Promise<Address> {
+  const lending = LENDING_ADDRESSES[chain.id];
+  if (!lending) throw new ConfigError(`Backup funding has no lending addresses for chain ${chain.id}.`);
+  const input = { morpho: lending.morpho, priorsPool: lending.priorsPool, priorsSeatVault: lending.priorsSeatVault };
+  process.stderr.write(
+    [
+      "",
+      "Backup funding factory",
+      `  Morpho         ${input.morpho}`,
+      `  Priors pool    ${input.priorsPool}`,
+      `  Priors seats   ${input.priorsSeatVault}`,
+      "",
+    ].join("\n") + "\n",
+  );
+  const result = await deployFundingFactory(wallet as never, client as never, input, (l) => process.stderr.write(l + "\n"));
+  process.stderr.write(`\nFunding factory deployed at ${result.fundingFactory}\n${explorerAddressUrl(result.fundingFactory, chain.id)}\n`);
+  saveDeployment(chain.id, { fundingFactory: result.fundingFactory, fundingTxHash: result.txHash, fundingBlock: result.block.toString(), lending: result.settings });
+  if (!args.includes("--no-verify") && chain.id === robinhoodChain.id) {
+    process.stderr.write("Publishing the funding factory source on the explorer...\n");
+    const v = await verifyOnBlockscout({
+      explorer: chain.blockExplorers!.default.url,
+      address: result.fundingFactory,
+      constructorArgs: fundingConstructorArgs(input),
+      contractName: FUNDING_FACTORY_CONTRACT_NAME,
+    });
+    process.stderr.write(`${v.message}\n`);
+  }
+  return result.fundingFactory;
+}
+
+async function deployFundingOnly(config: MeterraConfig, args: string[]) {
+  const { chain, transport, client } = chainFor(config);
+  const id = await client.getChainId();
+  if (id !== chain.id) throw new ConfigError(`The RPC is on chain ${id}, but ${config.network} is chain ${chain.id}. Check METERRA_RPC_URL.`);
+  const deployerKey = keyFrom(process.env.METERRA_DEPLOYER_KEY?.trim() || (await ask("Private key of the wallet paying for the deploy (hidden): ", true)), "The deployer key");
+  const wallet = createWalletClient({ chain, transport, account: privateKeyToAccount(deployerKey) });
+  if (!args.includes("--yes")) {
+    const ok = await ask(`Deploy the backup-funding factory on ${chain.name}? Type "deploy" to send the transaction: `);
+    if (ok !== "deploy") {
+      process.stderr.write("Nothing was sent.\n");
+      return;
+    }
+  }
+  const fundingFactory = await deployFunding(wallet as never, client as never, chain, args);
+  process.stdout.write(`${fundingFactory}\n`);
+  process.stderr.write(`\nNext: set NEXT_PUBLIC_METERRA_FUNDING_FACTORY=${fundingFactory} in Vercel.\n`);
 }
 
 async function verifyFactory(config: MeterraConfig, args: string[]) {
@@ -206,9 +278,11 @@ async function settle(config: MeterraConfig, args: string[]) {
     log: (l) => process.stderr.write(l + "\n"),
   });
   process.stderr.write(
-    `${dryRun ? "Dry run: " : ""}${summary.vaults} vaults, ${summary.scanned} jobs checked, ${summary.settled.length} ${dryRun ? "ready to settle" : "settled"}, ${summary.waiting} waiting, ${summary.failed.length} failed. Fees: ${usdgText(summary.feesTaken)} USDG.\n`,
+    `${dryRun ? "Dry run: " : ""}${summary.vaults} vaults, ${summary.scanned} jobs checked, ${summary.settled.length} ${dryRun ? "ready to settle" : "settled"}, ${summary.waiting} waiting, ${summary.failed.length} failed. Fees: ${usdgText(summary.feesTaken)} USDG.` +
+      (summary.repaid.length ? ` Backup funding ${dryRun ? "to pay back" : "paid back"} in ${summary.repaid.length} vaults.` : "") +
+      "\n",
   );
-  if (summary.failed.length) process.exitCode = 1;
+  if (summary.failed.length || summary.repayFailed.length) process.exitCode = 1;
 }
 
 function arg(args: string[], name: string): string | undefined {
@@ -422,6 +496,8 @@ async function main() {
       return doctor(config);
     case "deploy":
       return deploy(config, args);
+    case "deploy-funding":
+      return deployFundingOnly(config, args);
     case "settle":
       return settle(config, args);
     case "verify-factory":

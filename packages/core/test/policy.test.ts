@@ -75,6 +75,17 @@ describe("policy engine", () => {
     expect(spendableNow(state({ frozen: true }))).toBe(0n);
     expect(spendableNow(state({ agent: { address: agent, active: true, allowance: 200_000_000n, openJobs: 3 } }))).toBe(0n);
   });
+
+  it("counts backup funding toward what the vault can pay", () => {
+    const short = { available: 4_000_000n, backupRoom: 8_000_000n };
+    expect(checkPurchase(state(short), ok).allowed).toBe(true);
+    const r = checkPurchase(state(short), { ...ok, amount: 13_000_000n });
+    expect(r.violations.map((v) => v.code)).toEqual(["InsufficientAvailable"]);
+    expect(r.violations[0]!.message).toMatch(/plus 8.00 USDG of backup funding/);
+    expect(spendableNow(state(short))).toBe(12_000_000n);
+    // Limits still apply on top of backup funding.
+    expect(spendableNow(state({ ...short, backupRoom: 900_000_000n }))).toBe(50_000_000n);
+  });
 });
 
 describe("reconciliation", () => {

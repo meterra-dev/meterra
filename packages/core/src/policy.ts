@@ -19,6 +19,8 @@ export interface VaultPolicyState {
   maxJobsPerAgent: number;
   openJobCount: number;
   available: bigint;
+  /** What the vault's backup funding could add right now when a job needs more than it holds. */
+  backupRoom?: bigint;
   approvedMarketplaces: MarketplaceSlug[];
   /** GPU keys, e.g. ["H100", "A100"]. */
   approvedGpus: string[];
@@ -107,8 +109,15 @@ export function checkPurchase(state: VaultPolicyState, p: PurchaseCheck): Policy
   if (state.agent && p.amount > state.agent.allowance) {
     v.push({ code: "AllowanceExceeded", message: `${f(p.amount)} is more than this agent's ${f(state.agent.allowance)} allowance.` });
   }
-  if (p.amount > state.available) {
-    v.push({ code: "InsufficientAvailable", message: `${f(p.amount)} is more than the ${f(state.available)} available in the vault.` });
+  const backup = state.backupRoom ?? 0n;
+  if (p.amount > state.available + backup) {
+    v.push({
+      code: "InsufficientAvailable",
+      message:
+        backup > 0n
+          ? `${f(p.amount)} is more than the ${f(state.available)} available in the vault plus ${f(backup)} of backup funding.`
+          : `${f(p.amount)} is more than the ${f(state.available)} available in the vault.`,
+    });
   }
   return { allowed: v.length === 0, violations: v };
 }
@@ -116,5 +125,6 @@ export function checkPurchase(state: VaultPolicyState, p: PurchaseCheck): Policy
 /** The largest amount the agent could commit right now, under every limit at once. */
 export function spendableNow(state: VaultPolicyState): bigint {
   if (state.frozen || !state.agent?.active || state.agent.openJobs >= state.maxJobsPerAgent) return 0n;
-  return [state.maxPerJob, state.remainingToday, state.agent.allowance, state.available].reduce((a, b) => (a < b ? a : b));
+  const funds = state.available + (state.backupRoom ?? 0n);
+  return [state.maxPerJob, state.remainingToday, state.agent.allowance, funds].reduce((a, b) => (a < b ? a : b));
 }

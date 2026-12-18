@@ -1,5 +1,5 @@
 import type { Address } from "viem";
-import { FACTORY_ADDRESS } from "@meterra/core/deployments";
+import { FACTORY_ADDRESS, FUNDING_FACTORY_ADDRESS, LENDING_ADDRESSES } from "@meterra/core/deployments";
 import { SITE_URL } from "@meterra/core/links";
 
 export const SITE = {
@@ -21,6 +21,15 @@ export const NETWORK: "mainnet" | "testnet" = process.env.NEXT_PUBLIC_METERRA_NE
 const rawFactory = process.env.NEXT_PUBLIC_METERRA_FACTORY?.trim() || FACTORY_ADDRESS[NETWORK === "testnet" ? 46630 : 4663];
 /** The deployed MeterraFactory. Without one, the dashboard can read vaults but not create them. */
 export const FACTORY: Address | null = rawFactory && /^0x[0-9a-fA-F]{40}$/.test(rawFactory) ? (rawFactory as Address) : null;
+
+export const CHAIN_ID = NETWORK === "testnet" ? 46630 : 4663;
+
+const rawFunding = process.env.NEXT_PUBLIC_METERRA_FUNDING_FACTORY?.trim() || FUNDING_FACTORY_ADDRESS[CHAIN_ID];
+/** The deployed backup-funding factory. Without one, the dashboard shows backup funding but cannot add it. */
+export const FUNDING_FACTORY: Address | null = rawFunding && /^0x[0-9a-fA-F]{40}$/.test(rawFunding) ? (rawFunding as Address) : null;
+
+/** Morpho and Priors on this network, when backup funding can use them. */
+export const LENDING = LENDING_ADDRESSES[CHAIN_ID] ?? null;
 
 /** Where the main call to action leads. Until the factory is live, a visitor can connect an agent but not open a vault. */
 export const PRIMARY_CTA = FACTORY ? { href: "/app", label: "Open dashboard" } : { href: "/#connect", label: "Connect an agent" };
