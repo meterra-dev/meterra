@@ -2491,3 +2491,528 @@ select.entry-box {
   font-size: 13px;
   color: var(--mute);
 }
+
+/* ================================================================== glass finish
+   Every surface is frosted glass over a soft glow of mint, sea and sky. The glass is paper at low
+   opacity with a bright top edge and a glint in its top-left corner; the glow is what the glass
+   frosts. Brand colours are unchanged: mint stays the one strong colour, used for action. */
+
+:root {
+  --sea: #34d6e8;
+  --sky: #6aa9f7;
+  --glass-edge: rgba(244, 241, 234, 0.13);
+  --glass-edge-strong: rgba(244, 241, 234, 0.22);
+  --glass-fill: linear-gradient(155deg, rgba(244, 241, 234, 0.1) 0%, rgba(244, 241, 234, 0.035) 48%, rgba(244, 241, 234, 0.055) 100%);
+  --glass-glint: radial-gradient(130% 90% at 0% 0%, rgba(255, 255, 255, 0.09), transparent 42%);
+  --glass-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16), inset 0 -1px 0 rgba(0, 0, 0, 0.22), 0 24px 48px -28px rgba(0, 0, 0, 0.7);
+  --glass-blur: blur(22px) saturate(160%);
+  --glass-radius: 22px;
+  --well: rgba(3, 9, 7, 0.38);
+}
+
+/* The page glows faintly, so glass anywhere has something to frost. */
+body {
+  background: transparent;
+}
+
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(60vmax 45vmax at 8% -6%, color-mix(in srgb, var(--mint) 16%, transparent), transparent 70%),
+    radial-gradient(55vmax 40vmax at 100% 18%, color-mix(in srgb, var(--sea) 10%, transparent), transparent 70%),
+    radial-gradient(70vmax 50vmax at 70% 112%, color-mix(in srgb, var(--sky) 12%, transparent), transparent 70%);
+}
+
+/* One recipe, used by every panel. */
+.glass,
+.slab,
+.market-col,
+.snippet,
+.handbook-text pre,
+.handbook-text .aside-note,
+.wallet-dialog,
+.job-ticket,
+.switch {
+  background: var(--glass-glint), var(--glass-fill);
+  border: 1px solid var(--glass-edge);
+  box-shadow: var(--glass-shadow);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+}
+
+/* ------------------------------------------------------------------ glass: buttons */
+
+.pill {
+  background: linear-gradient(180deg, rgba(244, 241, 234, 0.08), rgba(244, 241, 234, 0.03));
+  border: 1px solid var(--glass-edge-strong);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+  transition: background-color 160ms ease, border-color 160ms ease, box-shadow 160ms ease;
+}
+
+.pill:hover {
+  border-color: rgba(244, 241, 234, 0.4);
+  background: linear-gradient(180deg, rgba(244, 241, 234, 0.14), rgba(244, 241, 234, 0.05));
+}
+
+.pill-mint {
+  background: linear-gradient(180deg, #7ff3cb 0%, var(--mint) 52%, #2ed7a0 100%);
+  border-color: rgba(255, 255, 255, 0.35);
+  color: var(--on-mint);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.6), inset 0 -1px 0 rgba(0, 0, 0, 0.12), 0 10px 28px -10px color-mix(in srgb, var(--mint) 70%, transparent);
+}
+
+.pill-mint:hover {
+  background: linear-gradient(180deg, #b4f9e1 0%, #6ff0c4 55%, var(--mint) 100%);
+  border-color: rgba(255, 255, 255, 0.55);
+  color: var(--on-mint);
+}
+
+.pill-quiet {
+  border-color: var(--glass-edge);
+}
+
+.pill-alert {
+  background: rgba(244, 241, 234, 0.04);
+}
+
+.pill[disabled],
+.pill[aria-disabled="true"] {
+  background: rgba(244, 241, 234, 0.03);
+  border-color: var(--glass-edge);
+  box-shadow: none;
+}
+
+/* ------------------------------------------------------------------ glass: top bars */
+
+.topbar,
+.console-bar {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  background: linear-gradient(180deg, rgba(11, 21, 18, 0.72), rgba(11, 21, 18, 0.5));
+  border-bottom: 1px solid var(--glass-edge);
+  box-shadow: inset 0 -1px 0 rgba(255, 255, 255, 0.03);
+  -webkit-backdrop-filter: blur(20px) saturate(170%);
+  backdrop-filter: blur(20px) saturate(170%);
+}
+
+.drawer-toggle,
+.wallet-pill {
+  background: linear-gradient(180deg, rgba(244, 241, 234, 0.08), rgba(244, 241, 234, 0.03));
+  border: 1px solid var(--glass-edge-strong);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14);
+}
+
+/* ------------------------------------------------------------------ glass: the tile field behind the Watcher */
+
+.gaze-stage {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  width: 100%;
+  padding: 40px 0;
+}
+
+.gaze-stage .watcher {
+  position: relative;
+  z-index: 1;
+  filter: drop-shadow(0 28px 40px rgba(3, 9, 7, 0.55));
+}
+
+.glassfield {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  width: 100vw;
+  transform: translateX(-50%);
+  overflow: hidden;
+  pointer-events: none;
+  -webkit-mask-image: radial-gradient(closest-side, #000 52%, transparent 100%);
+  mask-image: radial-gradient(closest-side, #000 52%, transparent 100%);
+}
+
+.glassfield-glow {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(30% 52% at 28% 68%, var(--sky) 0%, color-mix(in srgb, var(--sky) 55%, transparent) 40%, transparent 80%),
+    radial-gradient(30% 52% at 72% 70%, #22d98a 0%, color-mix(in srgb, #22d98a 55%, transparent) 40%, transparent 80%),
+    radial-gradient(38% 60% at 50% 52%, var(--sea) 0%, color-mix(in srgb, var(--sea) 60%, transparent) 45%, transparent 82%),
+    radial-gradient(46% 46% at 50% 8%, rgba(214, 248, 255, 0.55), transparent 75%);
+}
+
+.glassfield-tiles {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-columns: repeat(15, var(--tile));
+  grid-auto-rows: var(--tile);
+  gap: 10px;
+  justify-content: center;
+  align-content: center;
+  --tile: clamp(64px, 8.6vw, 112px);
+}
+
+.glass-tile {
+  position: relative;
+  border-radius: 24%;
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  background:
+    radial-gradient(60% 50% at 16% 10%, rgba(255, 255, 255, 0.4), transparent 62%),
+    linear-gradient(150deg, rgba(255, 255, 255, 0.2), rgba(255, 255, 255, 0.05) 55%, rgba(255, 255, 255, 0.1));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.55), inset 0 0 22px rgba(255, 255, 255, 0.12);
+}
+
+/* ------------------------------------------------------------------ glass: bands become panels over a glow */
+
+.band-mint,
+.band-paper {
+  background: transparent;
+  color: var(--text);
+  /* The words on these bands were written for mint and paper; on glass they turn back to paper. */
+  --ink: var(--paper);
+  --mint-mute: var(--mute);
+  --paper-mute: var(--mute);
+  isolation: isolate;
+}
+
+.band-mint::before,
+.band-paper::before,
+.closing::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+}
+
+.band-mint::before {
+  background:
+    radial-gradient(34% 58% at 18% 40%, color-mix(in srgb, var(--mint) 55%, transparent), transparent 70%),
+    radial-gradient(30% 54% at 82% 64%, color-mix(in srgb, var(--sea) 42%, transparent), transparent 70%),
+    radial-gradient(26% 46% at 58% 18%, color-mix(in srgb, var(--sky) 30%, transparent), transparent 70%);
+}
+
+.band-paper::before {
+  background:
+    radial-gradient(28% 50% at 72% 50%, color-mix(in srgb, var(--sky) 34%, transparent), transparent 70%),
+    radial-gradient(22% 40% at 30% 30%, color-mix(in srgb, var(--sea) 14%, transparent), transparent 70%);
+}
+
+.closing::before {
+  background: radial-gradient(28% 46% at 50% 36%, color-mix(in srgb, var(--mint) 30%, transparent), transparent 70%);
+}
+
+.closing {
+  position: relative;
+  isolation: isolate;
+}
+
+.band-mint > .frame,
+.band-paper > .frame {
+  width: auto;
+  max-width: calc(var(--page) - 2 * var(--gutter) + 2 * clamp(20px, 3.4vw, 44px));
+  margin-inline: max(12px, calc((100% - var(--page)) / 2 + var(--gutter) - clamp(20px, 3.4vw, 44px)));
+  padding: clamp(28px, 4vw, 48px) clamp(20px, 3.4vw, 44px);
+  border-radius: calc(var(--glass-radius) + 6px);
+  border: 1px solid var(--glass-edge-strong);
+  box-shadow: var(--glass-shadow);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+}
+
+.band-mint > .frame {
+  background:
+    var(--glass-glint),
+    linear-gradient(155deg, color-mix(in srgb, var(--mint) 22%, transparent) 0%, color-mix(in srgb, var(--mint) 8%, transparent) 55%, color-mix(in srgb, var(--sea) 12%, transparent) 100%);
+}
+
+.band-paper > .frame {
+  background: var(--glass-glint), var(--glass-fill);
+}
+
+.limits,
+.plug {
+  padding: clamp(24px, 4vw, 48px) 0;
+}
+
+.receipt-band {
+  padding: clamp(32px, 5vw, 64px) 0;
+}
+
+.band-mint a:hover,
+.band-paper a:hover {
+  color: var(--mint);
+}
+
+/* Rules inside the panels: hairlines of light instead of ink. */
+.instrument,
+.plug-line {
+  border-color: var(--glass-edge-strong);
+  border-width: 1px;
+}
+
+.instrument-cell + .instrument-cell::before {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='7' height='16'%3E%3Cg fill='%23F4F1EA' fill-opacity='.3'%3E%3Crect x='0' y='0' width='1' height='16'/%3E%3Crect x='0' y='0' width='6' height='1'/%3E%3C/g%3E%3C/svg%3E");
+}
+
+.instrument-value {
+  color: var(--text);
+}
+
+.plug-copy {
+  border: 1px solid var(--glass-edge-strong);
+  border-radius: 12px;
+  background: linear-gradient(180deg, rgba(244, 241, 234, 0.1), rgba(244, 241, 234, 0.03));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16);
+  color: var(--text);
+}
+
+.plug-copy:hover {
+  background: var(--mint);
+  border-color: var(--mint);
+  color: var(--on-mint);
+}
+
+.plug-prompt {
+  color: var(--mint);
+}
+
+/* The receipt stays paper: it is a printed thing lying on the glass. */
+.receipt {
+  --ink: #0b1512;
+  color: #0b1512;
+  filter: drop-shadow(0 24px 34px rgba(3, 9, 7, 0.45));
+}
+
+/* ------------------------------------------------------------------ glass: marketplaces as three cards */
+
+.markets {
+  gap: 16px;
+}
+
+.market-col,
+.market-col:first-child {
+  padding: clamp(20px, 2.4vw, 28px);
+  border-radius: var(--glass-radius);
+}
+
+.market-col + .market-col::before {
+  display: none;
+}
+
+@media (max-width: 760px) {
+  .market-col,
+  .market-col:first-child {
+    padding: 22px;
+  }
+}
+
+/* ------------------------------------------------------------------ glass: the fee and the footer */
+
+.closing h2.closing-fee {
+  padding: 0 0.1em 0.04em;
+  background: linear-gradient(180deg, #b4f9e1 0%, var(--mint) 45%, var(--sea) 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 18px 40px color-mix(in srgb, var(--mint) 30%, transparent));
+}
+
+.basebar {
+  position: relative;
+  isolation: isolate;
+  margin: 0 max(12px, calc((100% - var(--page)) / 2 + var(--gutter) - 32px)) 12px;
+  border-radius: calc(var(--glass-radius) + 8px);
+  background: var(--glass-glint), var(--glass-fill);
+  border: 1px solid var(--glass-edge-strong);
+  box-shadow: var(--glass-shadow);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+  color: var(--text);
+  overflow: hidden;
+}
+
+.basebar::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background:
+    radial-gradient(40% 60% at 30% 80%, color-mix(in srgb, var(--mint) 22%, transparent), transparent 70%),
+    radial-gradient(36% 56% at 78% 70%, color-mix(in srgb, var(--sky) 18%, transparent), transparent 70%);
+}
+
+.basebar > .frame {
+  padding-inline: clamp(20px, 3vw, 32px);
+}
+
+.basebar .ticks {
+  padding-inline: clamp(20px, 3vw, 32px);
+}
+
+.basebar a:hover {
+  color: var(--mint);
+  text-decoration: none;
+}
+
+.basebar-small {
+  color: var(--mute);
+}
+
+/* ------------------------------------------------------------------ glass: the dashboard */
+
+.slab {
+  border-radius: var(--glass-radius);
+}
+
+.entry-box,
+select.entry-box {
+  background: var(--well);
+  border: 1px solid var(--glass-edge);
+  border-radius: 12px;
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.35), 0 1px 0 rgba(255, 255, 255, 0.04);
+}
+
+.entry-box:focus {
+  border-color: color-mix(in srgb, var(--mint) 70%, transparent);
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.35), 0 0 0 4px color-mix(in srgb, var(--mint) 14%, transparent);
+}
+
+.switch {
+  border-radius: 16px;
+}
+
+.switch-option {
+  border-radius: 12px;
+}
+
+.switch-option[aria-selected="true"] {
+  background: linear-gradient(180deg, rgba(244, 241, 234, 0.16), rgba(244, 241, 234, 0.06));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2), 0 4px 12px -6px rgba(0, 0, 0, 0.6);
+}
+
+.meter-bar {
+  background: var(--well);
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.4);
+}
+
+.meter-bar span {
+  background: linear-gradient(90deg, var(--mint), var(--sea));
+  box-shadow: 0 0 16px -2px color-mix(in srgb, var(--mint) 60%, transparent);
+}
+
+.shimmer {
+  background: rgba(244, 241, 234, 0.06);
+}
+
+.job-ticket {
+  border-radius: 18px;
+  color: var(--text);
+  --paper-mute: var(--mute);
+}
+
+.roster li {
+  border-color: var(--glass-edge);
+}
+
+.wallet-dialog {
+  border-radius: calc(var(--glass-radius) + 4px);
+  background: var(--glass-glint), linear-gradient(155deg, rgba(24, 40, 35, 0.86), rgba(11, 21, 18, 0.8));
+}
+
+.wallet-dialog::backdrop {
+  background: rgba(3, 9, 7, 0.45);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+}
+
+.wallet-choice {
+  background: rgba(244, 241, 234, 0.05);
+  border: 1px solid var(--glass-edge);
+  border-radius: 14px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+
+.os-switch {
+  background: transparent;
+}
+
+@media (max-width: 820px) {
+  .thumb-nav {
+    background: var(--glass-glint), linear-gradient(180deg, rgba(24, 40, 35, 0.72), rgba(11, 21, 18, 0.64));
+    border: 1px solid var(--glass-edge-strong);
+    border-radius: 22px;
+    box-shadow: var(--glass-shadow), 0 18px 40px -12px rgba(0, 0, 0, 0.6);
+    -webkit-backdrop-filter: blur(22px) saturate(170%);
+    backdrop-filter: blur(22px) saturate(170%);
+  }
+  .thumb-nav button {
+    border-radius: 16px;
+  }
+  .thumb-nav button[aria-current="page"] {
+    background: linear-gradient(180deg, #7ff3cb, var(--mint) 55%, #2ed7a0);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.55);
+  }
+}
+
+/* ------------------------------------------------------------------ glass: docs */
+
+.snippet,
+.handbook-text pre {
+  border-radius: 16px;
+}
+
+.handbook-text .aside-note {
+  border-radius: 16px;
+}
+
+.handbook-text code {
+  background: rgba(244, 241, 234, 0.08);
+  border-radius: 6px;
+}
+
+.snippet .copy-button {
+  background: rgba(244, 241, 234, 0.08);
+  border: 1px solid var(--glass-edge);
+  border-radius: 10px;
+}
+
+/* Browsers without backdrop blur get a solid surface rather than unreadable see-through glass. */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .slab,
+  .market-col,
+  .snippet,
+  .wallet-dialog,
+  .switch,
+  .band-mint > .frame,
+  .band-paper > .frame,
+  .basebar {
+    background-color: var(--raise);
+  }
+  .topbar,
+  .console-bar,
+  .thumb-nav {
+    background: var(--bg);
+  }
+}
+
+/* The top bar now stays on screen, so jumps to a heading stop below it. */
+html {
+  scroll-padding-top: 92px;
+}
+
+.handbook-index {
+  top: 96px;
+}
+
+.receipt-words {
+  top: 100px;
+}

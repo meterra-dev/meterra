@@ -6,10 +6,10 @@ export function SiteFooter() {
   const year = new Date().getFullYear();
   return (
     <footer className="basebar">
-      <div className="ticks ticks-ink" aria-hidden="true" />
+      <div className="ticks" aria-hidden="true" />
       <div className="frame">
         <Link href="/" aria-label="Meterra home" className="basebar-mark">
-          <img src="/wordmark-ink.svg" alt="Meterra" width={1079} height={210} />
+          <img src="/wordmark-glass.svg" alt="Meterra" width={1079} height={210} />
         </Link>
         <nav className="basebar-links" aria-label="Footer">
           <Link href="/app">Dashboard</Link>
