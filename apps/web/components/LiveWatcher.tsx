@@ -1,7 +1,6 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { GlassField } from "./GlassField";
 import { Watcher } from "./Watcher";
 
 const GPUS = ["H100", "A100", "H200", "L40S", "RTX 4090"] as const;
@@ -180,8 +179,6 @@ export function LiveWatcher() {
   return (
     <>
       <div className="gaze">
-        <div className="gaze-stage">
-          <GlassField />
           <Watcher
           className="watcher"
           needles={needles}
@@ -194,7 +191,6 @@ export function LiveWatcher() {
               : "The Meterra watcher, waiting for prices"
           }
         />
-        </div>
         <div className="gaze-readout" aria-live="polite">
           {state.kind === "loading" && (
             <>
