@@ -179,6 +179,7 @@ export function LiveWatcher() {
   return (
     <>
       <div className="gaze">
+        <div className="gaze-meter">
           <Watcher
           className="watcher"
           needles={needles}
@@ -218,6 +219,7 @@ export function LiveWatcher() {
               </button>
             </div>
           )}
+        </div>
         </div>
         <div className="gpu-switch" role="group" aria-label="GPU model">
           {GPUS.map((g) => (

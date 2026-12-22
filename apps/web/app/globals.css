@@ -615,19 +615,10 @@ pre {
 /* On phones the Watcher and its price come first, above the words. */
 @media (max-width: 760px) {
   .opening {
-    padding-top: 8px;
+    padding-top: 28px;
   }
   .gaze {
-    order: -1;
-    margin-top: 20px;
-    margin-bottom: 24px;
-  }
-  .watcher {
-    width: min(150px, 42vw);
-  }
-  .gaze-readout {
-    margin-top: 12px;
-    min-height: 64px;
+    margin-top: 36px;
   }
   .opening-words h1 {
     font-size: clamp(34px, 10vw, 44px);
@@ -2960,4 +2951,79 @@ html {
 
 .receipt-words {
   top: 100px;
+}
+
+
+/* ------------------------------------------------------------------ the live meter: the Watcher reads today's price */
+
+.gaze {
+  margin-top: clamp(40px, 5vw, 56px);
+}
+
+.gaze-meter {
+  display: flex;
+  align-items: center;
+  gap: 22px;
+  width: min(540px, 100%);
+  padding: 16px 26px 16px 16px;
+  border-radius: 26px;
+  background: var(--glass-glint), var(--glass-fill);
+  border: 1px solid var(--glass-edge-strong);
+  box-shadow: var(--glass-shadow);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+}
+
+.gaze .gaze-meter .watcher {
+  flex: none;
+  width: 104px;
+  filter: drop-shadow(0 10px 16px rgba(3, 9, 7, 0.45));
+}
+
+.gaze-meter .gaze-readout {
+  margin-top: 0;
+  min-height: 0;
+  justify-items: start;
+  text-align: left;
+  min-width: 0;
+}
+
+.gaze-meter .gaze-price {
+  font-size: clamp(30px, 3vw, 40px);
+}
+
+.gaze-meter .gaze-note {
+  margin-top: 8px;
+  max-width: none;
+}
+
+.gaze-meter .price-shimmer {
+  height: 38px;
+  width: 170px;
+}
+
+.gaze .gpu-switch {
+  margin-top: 16px;
+}
+
+@media (max-width: 760px) {
+  .gaze-meter {
+    gap: 14px;
+    padding: 12px 16px 12px 12px;
+    border-radius: 22px;
+  }
+  .gaze .gaze-meter .watcher {
+    width: 76px;
+  }
+  .gaze-meter .gaze-price {
+    font-size: 28px;
+    gap: 8px;
+  }
+  .gaze-meter .gaze-price span {
+    font-size: 13px;
+  }
+  .gaze-meter .gaze-note {
+    font-size: 13px;
+    margin-top: 6px;
+  }
 }

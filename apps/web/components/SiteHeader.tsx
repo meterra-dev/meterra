@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
-import { PRIMARY_CTA } from "@/lib/site";
+import { HEADER_CTA } from "@/lib/site";
 
 const LINKS = [
   { href: "/#how-it-works", label: "How it works" },
@@ -36,8 +36,8 @@ export function SiteHeader() {
               {l.label}
             </Link>
           ))}
-          <Link href={PRIMARY_CTA.href} className="pill pill-small pill-mint">
-            {PRIMARY_CTA.label}
+          <Link href={HEADER_CTA.href} className="pill pill-small pill-mint">
+            {HEADER_CTA.label}
           </Link>
         </nav>
         <button
@@ -63,8 +63,8 @@ export function SiteHeader() {
             {l.label}
           </Link>
         ))}
-        <Link href={PRIMARY_CTA.href} className="pill pill-mint" onClick={() => setOpen(false)}>
-          {PRIMARY_CTA.label}
+        <Link href={HEADER_CTA.href} className="pill pill-mint" onClick={() => setOpen(false)}>
+          {HEADER_CTA.label}
         </Link>
       </nav>
     </header>

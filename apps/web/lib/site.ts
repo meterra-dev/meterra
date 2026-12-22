@@ -32,7 +32,11 @@ export const FUNDING_FACTORY: Address | null = rawFunding && /^0x[0-9a-fA-F]{40}
 export const LENDING = LENDING_ADDRESSES[CHAIN_ID] ?? null;
 
 /** Where the main call to action leads. Until the factory is live, a visitor can connect an agent but not open a vault. */
-export const PRIMARY_CTA = FACTORY ? { href: "/app", label: "Open dashboard" } : { href: "/#connect", label: "Connect an agent" };
+/** The page's main action: a new visitor's next step is a vault of their own. */
+export const PRIMARY_CTA = FACTORY ? { href: "/app", label: "Create a vault" } : { href: "/#connect", label: "Connect an agent" };
+
+/** The header's button, for people coming back to a vault they already have. */
+export const HEADER_CTA = FACTORY ? { href: "/app", label: "Dashboard" } : PRIMARY_CTA;
 
 export const RPC_URL = process.env.METERRA_RPC_URL || undefined;
 
