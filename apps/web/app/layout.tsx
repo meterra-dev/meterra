@@ -7,7 +7,7 @@ import { SITE } from "@/lib/site";
 export const metadata: Metadata = {
   metadataBase: new URL(SITE.url),
   title: {
-    default: "Meterra: GPU budgets for AI agents",
+    default: "Meterra: Onchain spending vaults for AI compute",
     template: "%s | Meterra",
   },
   description: SITE.description,
@@ -23,15 +23,15 @@ export const metadata: Metadata = {
   openGraph: {
     type: "website",
     siteName: "Meterra",
-    title: "Meterra: GPU budgets for AI agents",
+    title: "Meterra: Onchain spending vaults for AI compute",
     description: SITE.description,
-    images: [{ url: "/og.png", width: 1200, height: 630, alt: "Meterra" }],
+    images: [{ url: "/og.png?v=2", width: 1200, height: 630, alt: "Meterra" }],
   },
   twitter: {
     card: "summary_large_image",
-    title: "Meterra: GPU budgets for AI agents",
+    title: "Meterra: Onchain spending vaults for AI compute",
     description: SITE.description,
-    images: ["/og.png"],
+    images: ["/og.png?v=2"],
   },
 };
 

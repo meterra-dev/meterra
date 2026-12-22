@@ -5,13 +5,13 @@
   </picture>
 </p>
 
-<p align="center">Let AI agents buy GPU compute across marketplaces, paid in USDG from a vault on Robinhood Chain that only you control.</p>
+<p align="center">An onchain spending vault with automatic backup credit so AI agents can pay for compute across marketplaces without running dry or overspending.</p>
 
 <p align="center"><a href="https://www.meterra.site">Website</a> &nbsp; <a href="https://www.meterra.site/app">Dashboard</a> &nbsp; <a href="https://www.meterra.site/docs">Docs</a></p>
 
 ---
 
-Meterra sits between AI agents, their owners and existing GPU marketplaces (TensorGrid, Latens and idlex). The owner keeps USDG in a vault contract and sets its limits. The agent connects through an MCP server running next to it, compares offers, and buys compute within those limits. The vault refuses anything outside them.
+Meterra sits between AI agents, their owners, and live compute marketplaces (TensorGrid, Latens, and idlex) on Robinhood Chain. You fund a spending vault, set hard onchain limits, and optionally attach up to three backup credit sources (Morpho/Longbow and Priors). Your agent connects over MCP, compares offers, and pays for compute inside those limits, automatically drawing backup credit if the balance runs short and repaying as spare funds return.
 
 **Status: public preview.** The contracts are covered by unit, fuzz and invariant tests and have not had an independent audit. Marketplace connectors quote live prices and follow each marketplace's published API.
 

@@ -57,8 +57,11 @@ export default function Home() {
         <section className="opening" aria-labelledby="opening-title">
           <div className="frame opening-stack">
             <div className="opening-words">
-              <h1 id="opening-title">GPU budgets your agents can&rsquo;t break</h1>
-              <p>Agents rent compute on TensorGrid, Latens and idlex, paid from a capped USDG vault you control.</p>
+              <h1 id="opening-title">Onchain spending vaults for AI compute</h1>
+              <p>
+                Set hard limits, plug in automatic backup credit, and let your agents pay for live compute on TensorGrid, Latens,
+                and idlex without running dry or overspending.
+              </p>
             </div>
             <div className="opening-actions">
               <Link className="pill pill-mint" href={PRIMARY_CTA.href}>
@@ -77,8 +80,8 @@ export default function Home() {
         <section className="band band-mint limits" id="limits" aria-labelledby="limits-title">
           <div className="frame">
             <div className="limits-head">
-              <h2 id="limits-title">What can an agent spend? Exactly what you set.</h2>
-              <p>The vault is capped: agents spend only what you deposit, inside rules only your wallet can change.</p>
+              <h2 id="limits-title">What can an agent spend? Exactly what you allow.</h2>
+              <p>Your vault enforces every limit onchain, whether a job draws from your balance or an attached backup credit line.</p>
             </div>
             <dl className="instrument" aria-label="Example vault limits">
               {LIMITS.map((l) => (
@@ -94,7 +97,7 @@ export default function Home() {
             <p className="limits-foot">
               <span className="stamp">Example</span>
               <span>Freeze stops all new spending in one transaction.</span>
-              <span>Coming next: fund a vault from a Priors or Longbow credit line.</span>
+              <span>Backup credit is live: attach Morpho, Longbow, or Priors so jobs never stall when your balance runs low.</span>
             </p>
           </div>
         </section>
@@ -104,8 +107,8 @@ export default function Home() {
             <div className="receipt-words">
               <h2 id="receipt-title">Every job prints a receipt</h2>
               <p>
-                The vault pays while compute is delivered and takes back what is left. When the job settles, the receipt&apos;s
-                hash is written on chain.
+                The vault pays as compute is delivered, returns unused funds when a job closes, repays backup credit automatically
+                from spare balance, and writes each receipt&apos;s hash onchain.
               </p>
             </div>
             <Receipt />

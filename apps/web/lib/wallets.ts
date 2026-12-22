@@ -55,7 +55,7 @@ function walletConnect(): Promise<WcProvider> {
         qrModalOptions: { themeMode: "dark", themeVariables: { "--wcm-accent-color": "#3debb0", "--wcm-background-color": "#0b1512" } } as never,
         metadata: {
           name: "Meterra",
-          description: "GPU budgets for AI agents on Robinhood Chain",
+          description: "Onchain spending vaults for AI compute",
           // The page's own origin, which is what wallets and the relay compare against.
           url: window.location.origin,
           icons: [`${window.location.origin}/icon-192.png`],

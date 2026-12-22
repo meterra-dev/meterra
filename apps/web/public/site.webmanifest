@@ -1,7 +1,7 @@
 {
   "name": "Meterra",
   "short_name": "Meterra",
-  "description": "Budgets, GPU procurement and settlement for AI agents.",
+  "description": "Onchain spending vaults for AI compute.",
   "start_url": "/app",
   "display": "standalone",
   "background_color": "#0B1512",

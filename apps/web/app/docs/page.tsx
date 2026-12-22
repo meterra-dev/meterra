@@ -7,7 +7,7 @@ import { FACTORY, NETWORK, SITE } from "@/lib/site";
 
 export const metadata: Metadata = { alternates: { canonical: "/docs" },
   title: "Docs",
-  description: "Set up a Meterra vault, connect an agent, and use the seven tools to buy GPU compute within your limits.",
+  description: "Set up an onchain spending vault, attach backup credit, connect an agent, and use the seven tools to pay for compute within your limits.",
 };
 
 const SECTIONS = [
@@ -55,15 +55,16 @@ export default function Docs() {
 
           <h2 id="overview">Overview</h2>
           <p>
-            Meterra lets an AI agent buy GPU compute on TensorGrid, Latens and idlex without holding your money. You keep USDG in
-            a vault contract on Robinhood Chain and set its limits. The agent connects through an MCP server that runs on its own
-            machine, asks for quotes, and buys within those limits. The vault refuses anything outside them.
+            Meterra is an onchain spending vault with automatic backup credit so AI agents can pay for compute on TensorGrid,
+            Latens, and idlex without holding your wallet. You set hard limits on Robinhood Chain, optionally plug in Morpho
+            (including Longbow) or Priors as backup credit, and your agent connects over MCP to quote and buy within those rules.
+            The vault refuses anything outside them.
           </p>
           <p>Three parts work together:</p>
           <ul>
             <li>
-              <strong>The vault</strong>, a capped contract you own. It holds the budget, enforces every limit, and pays only addresses
-              you approved. Agents can never spend more than it holds.
+              <strong>The vault</strong>, a contract you own on Robinhood Chain. It holds your spending balance, enforces every limit,
+              pays only addresses you approved, and can draw from attached backup credit inside those same limits.
             </li>
             <li>
               <strong>The agent tools</strong>, the <code>meterra</code> npm package. It runs next to the agent with the agent&apos;s
@@ -85,8 +86,8 @@ export default function Docs() {
               <strong>Create the vault.</strong> The factory deploys a vault that only your wallet controls.
             </li>
             <li>
-              <strong>Deposit USDG.</strong> Version 0.1 is owner-funded only: no credit or lending is involved. Funding a vault from a
-              Priors or Longbow credit line is planned for a later version.
+              <strong>Fund the vault and optionally attach backup credit.</strong> Deposit USDG to cover normal spend, and plug in up
+              to three backup credit sources (Morpho/Longbow or Priors) on the Backup tab so jobs keep running if your balance dips.
             </li>
             <li>
               <strong>Check the limits.</strong> A new vault starts with 4.00 USDG per GPU hour, 50 per job, 100 a day and 3 jobs at
@@ -325,8 +326,9 @@ export default function Docs() {
           <p>No. USDG is the only currency. A token is not part of version 0.1.</p>
           <h3>Can the agent spend more than I deposited?</h3>
           <p>
-            No. The vault is capped: it can only commit what it holds and what your limits allow. Version 0.1 has no credit. Credit
-            lines from Priors and Longbow are planned next, and they will still sit inside the same limits.
+            Only if you attach a backup credit source (Morpho/Longbow or Priors). Even then, every draw obeys your exact spending
+            limits, borrowed funds never leave the vault, your wallet never approves Morpho directly, and spare balance repays
+            sources automatically.
           </p>
           <h3>What happens if the agent disconnects during a rental?</h3>
           <p>

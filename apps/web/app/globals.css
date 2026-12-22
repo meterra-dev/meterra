@@ -439,7 +439,7 @@ pre {
 }
 
 .watcher {
-  width: min(420px, 82vw);
+  width: min(220px, 56vw);
   height: auto;
   overflow: visible;
 }
@@ -466,8 +466,8 @@ pre {
 }
 
 .gaze-readout {
-  margin-top: 22px;
-  min-height: 80px;
+  margin-top: 18px;
+  min-height: 72px;
   display: grid;
   justify-items: center;
 }
@@ -478,7 +478,7 @@ pre {
   gap: 10px;
   font-family: var(--mono);
   font-weight: 600;
-  font-size: clamp(40px, 4.6vw, 56px);
+  font-size: clamp(34px, 3.6vw, 46px);
   line-height: 1;
   letter-spacing: -0.03em;
   color: var(--white);
@@ -619,15 +619,15 @@ pre {
   }
   .gaze {
     order: -1;
-    margin-top: 0;
-    margin-bottom: 28px;
+    margin-top: 20px;
+    margin-bottom: 24px;
   }
   .watcher {
-    width: min(300px, 80vw);
+    width: min(150px, 42vw);
   }
   .gaze-readout {
-    margin-top: 14px;
-    min-height: 72px;
+    margin-top: 12px;
+    min-height: 64px;
   }
   .opening-words h1 {
     font-size: clamp(34px, 10vw, 44px);

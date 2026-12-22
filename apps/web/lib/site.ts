@@ -5,7 +5,7 @@ import { SITE_URL } from "@meterra/core/links";
 export const SITE = {
   name: "Meterra",
   description:
-    "Let AI agents rent GPUs on TensorGrid, Latens and idlex, paid as compute is delivered from a capped USDG vault on Robinhood Chain that only you control.",
+    "An onchain spending vault with automatic backup credit so AI agents can pay for compute without running dry or overspending.",
   // Deployed builds always name the real domain, so links and previews never point at a Vercel address.
   // VERCEL is only visible to the server, so the browser bundle goes by NODE_ENV, which both sides see.
   url: process.env.NEXT_PUBLIC_SITE_URL ?? (process.env.VERCEL || process.env.NODE_ENV === "production" ? SITE_URL : "http://localhost:3000"),
